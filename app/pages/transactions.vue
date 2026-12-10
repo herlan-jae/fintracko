@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   HandCoins,
+  MapPin,
   Search,
   SlidersHorizontal,
   Trash2,
@@ -105,12 +106,14 @@ const filteredTransactions = computed(() => {
 
     if (q) {
       const noteText = (tx.note ?? '').toLowerCase()
+      const placeText = (tx.place ?? '').toLowerCase()
       const catText = (tx.category?.name ?? '').toLowerCase()
       const accText = (tx.account?.name ?? '').toLowerCase()
       const targetAccText = (tx.target_account?.name ?? '').toLowerCase()
       const debtPersonText = (tx.debt?.person_name ?? '').toLowerCase()
       if (
         !noteText.includes(q)
+        && !placeText.includes(q)
         && !catText.includes(q)
         && !accText.includes(q)
         && !targetAccText.includes(q)
@@ -485,7 +488,7 @@ onMounted(() => {
           <input
             v-model="searchQuery"
             type="search"
-            placeholder="Cari catatan, kategori, akun..."
+            placeholder="Cari catatan, tempat, kategori..."
             class="nb-input py-1.5 pl-8.5 text-xs"
           >
         </div>
@@ -677,8 +680,15 @@ onMounted(() => {
                   </span>
                 </div>
 
-                <div class="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium text-zinc-500">
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-zinc-500">
                   <span class="truncate">{{ tx.account?.name || 'Akun' }} · {{ formatTime(tx.transaction_date) }}</span>
+                  <span
+                    v-if="tx.place"
+                    class="inline-flex max-w-[140px] items-center gap-0.5 truncate rounded-full border border-[#18181B] bg-[#FFF07C] px-1.5 py-0.5 text-[9px] font-bold text-[#18181B]"
+                  >
+                    <MapPin class="h-2.5 w-2.5 shrink-0" :stroke-width="2.5" />
+                    <span class="truncate">{{ tx.place }}</span>
+                  </span>
                   <span v-if="tx.note" class="truncate text-zinc-400">— {{ tx.note }}</span>
                 </div>
               </div>
@@ -757,6 +767,14 @@ onMounted(() => {
           <div v-if="detailTarget.debt" class="flex items-center justify-between gap-2">
             <span class="font-medium text-zinc-500">Terkait Orang</span>
             <span class="font-bold text-[#18181B]">{{ detailTarget.debt.person_name }}</span>
+          </div>
+
+          <div v-if="detailTarget.place" class="flex items-center justify-between gap-2">
+            <span class="font-medium text-zinc-500">Tempat</span>
+            <span class="inline-flex items-center gap-1 rounded-full border-2 border-[#18181B] bg-[#FFF07C] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B]">
+              <MapPin class="h-3 w-3 shrink-0" :stroke-width="2.5" />
+              <span>{{ detailTarget.place }}</span>
+            </span>
           </div>
 
           <div class="flex items-start justify-between gap-4">

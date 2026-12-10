@@ -144,6 +144,7 @@ export type Database = {
           parent_transaction_id: string | null
           transaction_date: string
           note: string | null
+          place: string | null
           created_at: string
         }
         Insert: {
@@ -158,6 +159,7 @@ export type Database = {
           parent_transaction_id?: string | null
           transaction_date?: string
           note?: string | null
+          place?: string | null
           created_at?: string
         }
         Update: {
@@ -172,6 +174,7 @@ export type Database = {
           parent_transaction_id?: string | null
           transaction_date?: string
           note?: string | null
+          place?: string | null
           created_at?: string
         }
         Relationships: [
@@ -225,8 +228,10 @@ export type Database = {
           p_target_account_id?: string | null
           p_category_id?: string | null
           p_fee_amount?: number
+          p_fee_category_id?: string | null
           p_transaction_date?: string
           p_note?: string | null
+          p_place?: string | null
         }
         Returns: string
       }
@@ -234,7 +239,7 @@ export type Database = {
         Args: {
           p_person_name: string
           p_type: DebtType
-          p_total_amount: number
+          p_amount: number
           p_account_id?: string | null
           p_due_date?: string | null
           p_transaction_date?: string

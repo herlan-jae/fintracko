@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Info, Loader2, Wallet } from 'lucide-vue-next'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Info, Loader2, MapPin, Wallet } from 'lucide-vue-next'
 import type { Account, Category, Database } from '~/types/database.types'
 
 type QuickAddType = 'expense' | 'income' | 'transfer'
@@ -25,6 +25,7 @@ const selectedTargetAccountId = ref('')
 const selectedCategoryId = ref<string | null>(null)
 const transactionDate = ref('')
 const note = ref('')
+const place = ref('')
 
 const modalAccent = computed(() => {
   if (txType.value === 'income') {
@@ -74,6 +75,7 @@ function resetForm() {
   selectedCategoryId.value = null
   transactionDate.value = toLocalDateTimeInput(new Date())
   note.value = ''
+  place.value = ''
   formError.value = null
 }
 
@@ -127,6 +129,7 @@ async function fetchOptions() {
 
 watch(txType, () => {
   selectedCategoryId.value = null
+  place.value = ''
   formError.value = null
   ensureValidTargetAccount()
 })
@@ -141,6 +144,9 @@ watch(isQuickAddOpen, async (open) => {
     await fetchOptions()
     await nextTick()
     amountInputRef.value?.focus()
+  }
+  else {
+    place.value = ''
   }
 })
 
@@ -217,6 +223,7 @@ async function handleSubmit() {
         p_category_id: selectedCategoryId.value,
         p_transaction_date: isoDate,
         p_note: note.value.trim() || null,
+        p_place: txType.value === 'expense' ? (place.value.trim() || null) : null,
       })
 
       if (error) {
@@ -511,7 +518,26 @@ function goToSettings() {
         </div>
       </div>
 
-      <!-- 5. Tanggal & Catatan -->
+      <!-- 5. Tempat (Pengeluaran only) -->
+      <div v-if="txType === 'expense'">
+        <label for="quick-add-place" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+          Tempat (Opsional)
+        </label>
+        <div class="relative">
+          <MapPin class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" :stroke-width="2.25" />
+          <input
+            id="quick-add-place"
+            v-model="place"
+            type="text"
+            maxlength="80"
+            placeholder="Indomaret, Warung, Shopee..."
+            :disabled="isSubmitting"
+            class="nb-input py-1.5 pl-8.5 text-xs"
+          >
+        </div>
+      </div>
+
+      <!-- 6. Tanggal & Catatan -->
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label for="quick-add-date" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">

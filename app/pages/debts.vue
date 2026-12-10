@@ -215,7 +215,7 @@ async function handleCreateDebt() {
     const { error } = await supabase.rpc('create_debt', {
       p_person_name: trimmedPerson,
       p_type: createType.value,
-      p_total_amount: numericAmount,
+      p_amount: numericAmount,
       p_account_id: createInvolveAccount.value ? createAccountId.value : null,
       p_due_date: createDueDate.value || null,
       p_note: createNote.value.trim() || null,

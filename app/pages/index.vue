@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   HandCoins,
+  MapPin,
   PieChart,
   Wallet,
 } from 'lucide-vue-next'
@@ -591,9 +592,16 @@ onMounted(() => {
               <p class="truncate text-xs font-bold text-[#18181B]">
                 {{ getRecentTitle(tx) }}
               </p>
-              <p class="truncate text-[10px] font-medium text-zinc-500">
-                {{ tx.account?.name || 'Akun' }} · {{ formatDate(tx.transaction_date) }}
-              </p>
+              <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-zinc-500">
+                <span class="truncate">{{ tx.account?.name || 'Akun' }} · {{ formatDate(tx.transaction_date) }}</span>
+                <span
+                  v-if="tx.place"
+                  class="inline-flex max-w-[130px] items-center gap-0.5 truncate rounded-full border border-[#18181B] bg-[#FFF07C] px-1.5 py-0.5 text-[9px] font-bold text-[#18181B]"
+                >
+                  <MapPin class="h-2.5 w-2.5 shrink-0" :stroke-width="2.5" />
+                  <span class="truncate">{{ tx.place }}</span>
+                </span>
+              </div>
             </div>
           </div>
 
