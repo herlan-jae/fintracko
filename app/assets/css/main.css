@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nb-ink: #18181B;
+  --nb-canvas: #FAF8F5;
+  --nb-surface: #FFFFFF;
+  --nb-lavender: #A88BF5;
+  --nb-mint: #A6F48C;
+  --nb-coral: #FF7A59;
+  --nb-peach: #FFCB77;
+  --nb-pink: #FFB0F2;
+  --nb-sky: #83CEE8;
+  --nb-lemon: #FFF07C;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--nb-canvas);
+    color: var(--nb-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--nb-canvas);
+    color: var(--nb-ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+@keyframes nb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+.animate-nb-shake {
+  animation: nb-shake 0.36s ease-in-out;
+}
+
+@layer components {
+  .nb-card {
+    @apply rounded-3xl border-2 border-[#18181B] bg-white;
+  }
+
+  .nb-btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-[#18181B] font-bold shadow-[2px_2px_0px_#18181B] transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .nb-btn-primary {
+    @apply nb-btn bg-[#18181B] text-white hover:bg-[#27272A];
+  }
+
+  .nb-icon-btn {
+    @apply flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#18181B] shadow-[2px_2px_0px_#18181B] transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .nb-input {
+    @apply w-full rounded-2xl border-2 border-[#18181B] bg-white px-3.5 py-2 text-sm font-medium text-[#18181B] placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#A88BF5] disabled:bg-zinc-100;
+  }
+
+  .nb-pill {
+    @apply inline-flex items-center justify-center gap-1 rounded-full border-2 border-[#18181B] text-xs font-semibold transition;
+  }
+}
