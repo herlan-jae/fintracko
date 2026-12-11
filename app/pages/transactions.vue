@@ -33,6 +33,7 @@ const {
   formatMonthYear,
   formatTime,
   getTransactionTypeLabel,
+  getFriendlyErrorMessage,
 } = useFormatters()
 const { dataVersion, notifyDataChanged } = useFinanceState()
 
@@ -51,10 +52,7 @@ const accounts = ref<Account[]>([])
 const categories = ref<Category[]>([])
 const isLoading = ref(true)
 
-// Transaction Detail Modal
 const detailTarget = ref<TransactionWithRelations | null>(null)
-
-// Delete confirmation state
 const deleteTarget = ref<TransactionWithRelations | null>(null)
 const isDeleting = ref(false)
 
@@ -192,18 +190,18 @@ function getRowTitle(tx: TransactionWithRelations): string {
 
 function getRowIconBg(tx: TransactionWithRelations): string {
   if (tx.type === 'income') {
-    return 'bg-[#A6F48C]'
+    return 'bg-emerald-300'
   }
   if (tx.type === 'expense') {
-    return 'bg-[#FF7A59]'
+    return 'bg-rose-300'
   }
   if (tx.type === 'transfer') {
-    return 'bg-[#83CEE8]'
+    return 'bg-blue-300'
   }
   if (tx.debt?.type === 'receivable') {
-    return 'bg-[#A6F48C]'
+    return 'bg-emerald-300'
   }
-  return 'bg-[#FFB0F2]'
+  return 'bg-purple-300'
 }
 
 function getDetailAccent(tx: TransactionWithRelations | null) {
@@ -219,7 +217,7 @@ function getDetailAccent(tx: TransactionWithRelations | null) {
   if (tx.type === 'transfer') {
     return 'sky' as const
   }
-  return tx.debt?.type === 'receivable' ? ('mint' as const) : ('pink' as const)
+  return tx.debt?.type === 'receivable' ? ('mint' as const) : ('lavender' as const)
 }
 
 function getAmountPrefix(tx: TransactionWithRelations): string {
@@ -241,12 +239,12 @@ function getAmountPrefix(tx: TransactionWithRelations): string {
 function getAmountColorClass(tx: TransactionWithRelations): string {
   const prefix = getAmountPrefix(tx)
   if (prefix === '+') {
-    return 'text-emerald-700'
+    return 'text-emerald-700 dark:text-emerald-300'
   }
   if (prefix === '-') {
-    return 'text-rose-700'
+    return 'text-rose-700 dark:text-rose-300'
   }
-  return 'text-[#18181B]'
+  return 'text-black dark:text-white'
 }
 
 function getDeleteDescription(tx: TransactionWithRelations): string {
@@ -341,8 +339,8 @@ async function fetchTransactions() {
 
     transactions.value = (data ?? []) as TransactionWithRelations[]
   }
-  catch {
-    toast.error('Gagal memuat daftar transaksi.')
+  catch (err) {
+    toast.error(getFriendlyErrorMessage(err, 'Gagal memuat daftar transaksi.'))
   }
   finally {
     isLoading.value = false
@@ -373,10 +371,7 @@ async function confirmDeleteTransaction() {
     })
 
     if (error) {
-      const msg = error.message?.includes('settlement transactions')
-        ? 'Hapus semua cicilan/pelunasan dulu sebelum menghapus catatan awal hutang ini.'
-        : error.message || 'Gagal menghapus transaksi.'
-      toast.error(msg)
+      toast.error(getFriendlyErrorMessage(error, 'Gagal menghapus transaksi.'))
       return
     }
 
@@ -386,8 +381,8 @@ async function confirmDeleteTransaction() {
     notifyDataChanged()
     await fetchTransactions()
   }
-  catch {
-    toast.error('Gagal menghapus transaksi. Coba lagi ya.')
+  catch (err) {
+    toast.error(getFriendlyErrorMessage(err, 'Gagal menghapus transaksi. Silakan coba lagi.'))
   }
   finally {
     isDeleting.value = false
@@ -419,16 +414,21 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="space-y-3">
-    <!-- Compact Header + Month Bar -->
+  <section class="space-y-4 font-body">
+    <!-- Page Heading -->
     <div class="flex items-center justify-between gap-2">
-      <h1 class="font-display text-xl font-extrabold tracking-tight text-[#18181B]">
-        Transaksi
-      </h1>
+      <div>
+        <h1 class="font-heading text-2xl font-black uppercase tracking-tighter text-black dark:text-white">
+          TRANSAKSI
+        </h1>
+        <p class="font-body text-xs font-normal text-gray-600 dark:text-gray-400">
+          Riwayat pemasukan, pengeluaran, dan pindah dana.
+        </p>
+      </div>
       <button
         v-if="!isCurrentMonth"
         type="button"
-        class="nb-pill bg-[#A6F48C] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B]"
+        class="btn-brutal-sm border-black bg-emerald-400 hover:bg-emerald-500 px-3 py-1.5 text-black"
         @click="resetToCurrentMonth"
       >
         Bulan Ini
@@ -436,74 +436,74 @@ onMounted(() => {
     </div>
 
     <!-- Month Selector -->
-    <div class="flex items-center justify-between rounded-full border-2 border-[#18181B] bg-[#FFCB77] px-1.5 py-1">
+    <div class="flex items-center justify-between rounded-xl border-3 border-black bg-yellow-300 px-2 py-1.5 text-black shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff]">
       <button
         type="button"
         aria-label="Bulan sebelumnya"
-        class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#18181B] bg-white text-[#18181B] transition hover:bg-[#FFF07C]"
+        class="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-black bg-white text-black shadow-[2px_2px_0_0_#000] transition-all duration-100 hover:-translate-y-0.5 active:translate-y-0.5"
         @click="prevMonth"
       >
-        <ChevronLeft class="h-3.5 w-3.5" :stroke-width="2.5" />
+        <ChevronLeft class="h-4 w-4" :stroke-width="2.5" />
       </button>
-      <span class="font-display text-xs font-extrabold text-[#18181B]">
+      <span class="font-body text-sm font-semibold tracking-tight text-black">
         {{ monthLabel }}
       </span>
       <button
         type="button"
         aria-label="Bulan berikutnya"
-        class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#18181B] bg-white text-[#18181B] transition hover:bg-[#FFF07C]"
+        class="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-black bg-white text-black shadow-[2px_2px_0_0_#000] transition-all duration-100 hover:-translate-y-0.5 active:translate-y-0.5"
         @click="nextMonth"
       >
-        <ChevronRight class="h-3.5 w-3.5" :stroke-width="2.5" />
+        <ChevronRight class="h-4 w-4" :stroke-width="2.5" />
       </button>
     </div>
 
-    <!-- Monthly Mini Summary -->
-    <div class="grid grid-cols-2 gap-2.5">
-      <div class="nb-card bg-[#A6F48C] px-3 py-2.5">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-[#18181B]/75">
+    <!-- Monthly Stat Widgets -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="stat-brutal bg-emerald-300 px-3.5 py-3">
+        <p class="font-body text-xs font-medium text-black">
           Pemasukan
         </p>
-        <div v-if="isLoading" class="mt-1 h-5 w-24 animate-pulse rounded-lg bg-black/15" />
-        <p v-else class="mt-0.5 font-display text-base font-extrabold text-[#18181B] tabular-nums">
+        <div v-if="isLoading" class="mt-1.5 h-5 w-24 animate-pulse rounded-lg bg-black/15" />
+        <p v-else class="mt-1 font-body text-lg font-semibold tracking-tight text-black tabular-nums">
           {{ formatCurrency(monthSummary.income) }}
         </p>
       </div>
-      <div class="nb-card bg-[#FF7A59] px-3 py-2.5">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-[#18181B]/75">
+      <div class="stat-brutal bg-rose-300 px-3.5 py-3">
+        <p class="font-body text-xs font-medium text-black">
           Pengeluaran
         </p>
-        <div v-if="isLoading" class="mt-1 h-5 w-24 animate-pulse rounded-lg bg-black/15" />
-        <p v-else class="mt-0.5 font-display text-base font-extrabold text-[#18181B] tabular-nums">
+        <div v-if="isLoading" class="mt-1.5 h-5 w-24 animate-pulse rounded-lg bg-black/15" />
+        <p v-else class="mt-1 font-body text-lg font-semibold tracking-tight text-black tabular-nums">
           {{ formatCurrency(monthSummary.expense) }}
         </p>
       </div>
     </div>
 
     <!-- Search + Filter Bar -->
-    <div class="space-y-2">
-      <div class="flex items-center gap-1.5">
+    <div class="space-y-2.5">
+      <div class="flex items-center gap-2">
         <div class="relative flex-1">
-          <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+          <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
           <input
             v-model="searchQuery"
             type="search"
             placeholder="Cari catatan, tempat, kategori..."
-            class="nb-input py-1.5 pl-8.5 text-xs"
+            class="input-brutal-leading"
           >
         </div>
 
         <button
           type="button"
-          class="nb-pill shrink-0 px-3 py-1.5 text-xs"
+          class="btn-brutal-sm h-12 shrink-0 px-3.5"
           :class="
             showAdvancedFilters || filterAccountId !== 'all' || filterCategoryId !== 'all'
-              ? 'bg-[#18181B] font-bold text-white'
-              : 'bg-white text-[#18181B] hover:bg-zinc-50'
+              ? 'border-black bg-blue-400 text-black'
+              : 'bg-white dark:bg-gray-800 text-black dark:text-white'
           "
           @click="showAdvancedFilters = !showAdvancedFilters"
         >
-          <SlidersHorizontal class="h-3.5 w-3.5" />
+          <SlidersHorizontal class="h-4 w-4" />
           <span>Filter</span>
         </button>
       </div>
@@ -520,11 +520,11 @@ onMounted(() => {
           ] as const)"
           :key="tab.value"
           type="button"
-          class="nb-pill px-2.5 py-1 text-[11px]"
+          class="pill-brutal px-3 py-1"
           :class="
             filterType === tab.value
-              ? 'bg-[#A6F48C] font-bold text-[#18181B]'
-              : 'bg-white text-[#18181B] hover:bg-zinc-50'
+              ? 'bg-emerald-300 font-medium text-black shadow-[2px_2px_0_0_#000]'
+              : 'bg-white dark:bg-gray-800 text-black dark:text-white dark:border-white hover:bg-yellow-100'
           "
           @click="filterType = tab.value"
         >
@@ -534,10 +534,10 @@ onMounted(() => {
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="ml-auto inline-flex items-center gap-0.5 text-[11px] font-bold text-[#18181B] underline"
+          class="ml-auto inline-flex items-center gap-0.5 font-body text-xs font-semibold text-black dark:text-white underline"
           @click="clearFilters"
         >
-          <X class="h-3 w-3" />
+          <X class="h-3.5 w-3.5" />
           Reset
         </button>
       </div>
@@ -545,16 +545,16 @@ onMounted(() => {
       <!-- Expandable Account & Category Filters -->
       <div
         v-if="showAdvancedFilters"
-        class="nb-card grid grid-cols-2 gap-2 bg-[#FFF07C] p-2.5"
+        class="grid grid-cols-2 gap-2.5 rounded-2xl border-3 border-black bg-yellow-300 p-3 text-black shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff]"
       >
         <div>
-          <label for="filter-account" class="mb-1 block text-[10px] font-bold uppercase text-[#18181B]">
+          <label for="filter-account" class="mb-1 block font-body text-xs font-normal text-black">
             Akun
           </label>
           <select
             id="filter-account"
             v-model="filterAccountId"
-            class="nb-input py-1.5 text-xs"
+            class="input-brutal border-black bg-white text-black"
           >
             <option value="all">
               Semua Akun
@@ -570,13 +570,13 @@ onMounted(() => {
         </div>
 
         <div>
-          <label for="filter-category" class="mb-1 block text-[10px] font-bold uppercase text-[#18181B]">
+          <label for="filter-category" class="mb-1 block font-body text-xs font-normal text-black">
             Kategori
           </label>
           <select
             id="filter-category"
             v-model="filterCategoryId"
-            class="nb-input py-1.5 text-xs"
+            class="input-brutal border-black bg-white text-black"
           >
             <option value="all">
               Semua Kategori
@@ -594,36 +594,36 @@ onMounted(() => {
     </div>
 
     <!-- Loading Skeletons -->
-    <div v-if="isLoading" class="space-y-2 pt-1">
-      <div class="h-3 w-32 animate-pulse rounded bg-zinc-200" />
+    <div v-if="isLoading" class="space-y-2.5 pt-1">
+      <div class="h-3.5 w-36 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
       <div
         v-for="n in 4"
         :key="n"
-        class="flex items-center justify-between rounded-2xl border-2 border-[#18181B]/20 bg-white p-3"
+        class="flex items-center justify-between rounded-xl border-2 border-black/20 bg-white dark:bg-gray-800 p-3"
       >
         <div class="flex items-center gap-2.5">
-          <div class="h-8 w-8 animate-pulse rounded-full bg-zinc-200" />
-          <div class="space-y-1">
-            <div class="h-3 w-28 animate-pulse rounded bg-zinc-200" />
-            <div class="h-2.5 w-20 animate-pulse rounded bg-zinc-100" />
+          <div class="h-9 w-9 animate-pulse rounded-xl bg-gray-200 dark:bg-gray-700" />
+          <div class="space-y-1.5">
+            <div class="h-3.5 w-28 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+            <div class="h-3 w-20 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
           </div>
         </div>
-        <div class="h-3.5 w-20 animate-pulse rounded bg-zinc-200" />
+        <div class="h-4 w-20 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
       </div>
     </div>
 
     <!-- Empty State -->
     <div
       v-else-if="groupedTransactions.length === 0"
-      class="nb-card bg-white p-5 text-center"
+      class="card-brutal p-6 text-center"
     >
-      <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#83CEE8]">
-        <ArrowLeftRight class="h-5 w-5 text-[#18181B]" />
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border-3 border-black bg-blue-300 text-black shadow-[3px_3px_0_0_#000]">
+        <ArrowLeftRight class="h-5 w-5" />
       </div>
-      <h2 class="mt-2.5 font-display text-sm font-bold text-[#18181B]">
+      <h2 class="mt-3 font-body text-base font-semibold tracking-tight text-black dark:text-white">
         {{ hasActiveFilters ? 'Tidak ada transaksi yang cocok' : 'Belum ada transaksi di bulan ini' }}
       </h2>
-      <p class="mt-1 text-xs text-zinc-600">
+      <p class="mt-1 font-body text-xs font-normal text-gray-600 dark:text-gray-400">
         {{
           hasActiveFilters
             ? 'Coba ubah atau reset filter pencarian kamu.'
@@ -632,28 +632,28 @@ onMounted(() => {
       </p>
     </div>
 
-    <!-- Compact Scannable Transaction Rows -->
-    <div v-else class="space-y-3">
+    <!-- Grouped Transaction List -->
+    <div v-else class="space-y-4">
       <div
         v-for="group in groupedTransactions"
         :key="group.key"
-        class="space-y-1.5"
+        class="space-y-2"
       >
-        <h2 class="px-1 font-display text-[11px] font-bold uppercase tracking-wider text-zinc-600">
+        <h2 class="px-0.5 font-body text-xs font-semibold tracking-tight text-gray-600 dark:text-gray-400">
           {{ group.label }}
         </h2>
 
-        <div class="space-y-1.5">
+        <div class="space-y-2">
           <button
             v-for="tx in group.items"
             :key="tx.id"
             type="button"
-            class="flex w-full items-center justify-between gap-2.5 rounded-2xl border-2 border-[#18181B] bg-white px-3 py-2.5 text-left transition hover:bg-[#FFF07C]/35 active:translate-y-[1px]"
+            class="flex w-full items-center justify-between gap-2.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-gray-900 px-3 py-2.5 text-left shadow-[3px_3px_0_0_#000] dark:shadow-[3px_3px_0_0_#fff] transition-all duration-100 hover:-translate-y-0.5 hover:bg-yellow-50 dark:hover:bg-gray-800 active:translate-y-0.5 active:shadow-none"
             @click="openDetail(tx)"
           >
             <div class="flex min-w-0 items-center gap-2.5">
               <div
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#18181B] text-[#18181B]"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-black text-black"
                 :class="getRowIconBg(tx)"
               >
                 <ArrowDownLeft v-if="tx.type === 'income'" class="h-4 w-4" :stroke-width="2.5" />
@@ -666,36 +666,36 @@ onMounted(() => {
                 <div class="flex items-center gap-1.5">
                   <span
                     v-if="tx.category"
-                    class="h-2 w-2 shrink-0 rounded-full border border-[#18181B]"
+                    class="h-2.5 w-2.5 shrink-0 rounded-full border border-black"
                     :style="{ backgroundColor: tx.category.color || '#64748b' }"
                   />
-                  <p class="truncate text-xs font-bold text-[#18181B]">
+                  <p class="truncate font-body text-sm font-medium text-black dark:text-white">
                     {{ getRowTitle(tx) }}
                   </p>
                   <span
                     v-if="tx.parent_transaction_id"
-                    class="shrink-0 rounded-full border border-[#18181B] bg-[#83CEE8] px-1.5 py-0.5 text-[9px] font-bold text-[#18181B]"
+                    class="pill-brutal shrink-0 bg-blue-300 px-2 py-0 text-[10px] text-black"
                   >
                     Biaya Transfer
                   </span>
                 </div>
 
-                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-zinc-500">
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 font-body text-xs font-normal text-gray-600 dark:text-gray-400">
                   <span class="truncate">{{ tx.account?.name || 'Akun' }} · {{ formatTime(tx.transaction_date) }}</span>
                   <span
                     v-if="tx.place"
-                    class="inline-flex max-w-[140px] items-center gap-0.5 truncate rounded-full border border-[#18181B] bg-[#FFF07C] px-1.5 py-0.5 text-[9px] font-bold text-[#18181B]"
+                    class="pill-brutal max-w-[140px] bg-yellow-300 px-2 py-0 text-[10px] text-black"
                   >
                     <MapPin class="h-2.5 w-2.5 shrink-0" :stroke-width="2.5" />
                     <span class="truncate">{{ tx.place }}</span>
                   </span>
-                  <span v-if="tx.note" class="truncate text-zinc-400">— {{ tx.note }}</span>
+                  <span v-if="tx.note" class="truncate text-gray-500 dark:text-gray-400">— {{ tx.note }}</span>
                 </div>
               </div>
             </div>
 
             <p
-              class="shrink-0 font-display text-xs font-extrabold tabular-nums"
+              class="shrink-0 font-body text-sm font-semibold tabular-nums"
               :class="getAmountColorClass(tx)"
             >
               {{ getAmountPrefix(tx) }}{{ formatCurrency(tx.amount) }}
@@ -713,30 +713,30 @@ onMounted(() => {
       :accent="getDetailAccent(detailTarget)"
       @close="detailTarget = null"
     >
-      <div v-if="detailTarget" class="space-y-3">
-        <!-- Big Amount Card -->
-        <div class="nb-card bg-white p-3.5 text-center">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
+      <div v-if="detailTarget" class="space-y-3.5">
+        <!-- Amount Card -->
+        <div class="rounded-xl border-3 border-black dark:border-white bg-white dark:bg-gray-800 p-4 text-center shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff]">
+          <p class="font-body text-xs font-normal text-gray-600 dark:text-gray-400">
             {{ getTransactionTypeLabel(detailTarget.type) }}
           </p>
           <p
-            class="mt-1 font-display text-2xl font-extrabold tabular-nums"
+            class="mt-1 font-body text-2xl font-semibold tracking-tight tabular-nums"
             :class="getAmountColorClass(detailTarget)"
           >
             {{ getAmountPrefix(detailTarget) }}{{ formatCurrency(detailTarget.amount) }}
           </p>
           <div v-if="detailTarget.parent_transaction_id" class="mt-2">
-            <span class="nb-pill bg-[#83CEE8] px-2.5 py-0.5 text-[10px] font-bold text-[#18181B]">
-              Biaya Transfer (Auto-Split)
+            <span class="pill-brutal bg-blue-300 px-2.5 py-0.5 text-black">
+              Biaya Admin Transfer
             </span>
           </div>
         </div>
 
         <!-- Metadata Breakdown -->
-        <div class="nb-card space-y-2.5 bg-white p-3.5 text-xs">
+        <div class="space-y-2.5 rounded-xl border-3 border-black dark:border-white bg-white dark:bg-gray-800 p-4 font-body text-xs shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff]">
           <div v-if="detailTarget.type === 'transfer'" class="flex items-center justify-between gap-2">
-            <span class="font-medium text-zinc-500">Rute Transfer</span>
-            <span class="inline-flex items-center gap-1 rounded-full border-2 border-[#18181B] bg-[#83CEE8] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B]">
+            <span class="font-normal text-gray-600 dark:text-gray-400">Rute Transfer</span>
+            <span class="pill-brutal bg-blue-300 px-2.5 py-0.5 font-medium text-black">
               {{ detailTarget.account?.name || 'Asal' }}
               <ArrowRight class="h-3 w-3" />
               {{ detailTarget.target_account?.name || 'Tujuan' }}
@@ -744,20 +744,20 @@ onMounted(() => {
           </div>
 
           <div v-else class="flex items-center justify-between gap-2">
-            <span class="font-medium text-zinc-500">Akun</span>
-            <span class="font-bold text-[#18181B]">{{ detailTarget.account?.name || '-' }}</span>
+            <span class="font-normal text-gray-600 dark:text-gray-400">Akun</span>
+            <span class="font-medium text-black dark:text-white">{{ detailTarget.account?.name || '-' }}</span>
           </div>
 
           <div v-if="linkedChildFee" class="flex items-center justify-between gap-2">
-            <span class="font-medium text-zinc-500">Biaya Admin Terkait</span>
-            <span class="font-bold text-rose-700 tabular-nums">{{ formatCurrency(linkedChildFee.amount) }}</span>
+            <span class="font-normal text-gray-600 dark:text-gray-400">Biaya Admin Terkait</span>
+            <span class="font-semibold text-rose-700 dark:text-rose-300 tabular-nums">{{ formatCurrency(linkedChildFee.amount) }}</span>
           </div>
 
           <div v-if="detailTarget.category" class="flex items-center justify-between gap-2">
-            <span class="font-medium text-zinc-500">Kategori</span>
-            <span class="inline-flex items-center gap-1.5 font-bold text-[#18181B]">
+            <span class="font-normal text-gray-600 dark:text-gray-400">Kategori</span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-black dark:text-white">
               <span
-                class="h-2.5 w-2.5 rounded-full border border-[#18181B]"
+                class="h-2.5 w-2.5 rounded-full border border-black"
                 :style="{ backgroundColor: detailTarget.category.color || '#64748b' }"
               />
               {{ detailTarget.category.name }}
@@ -765,28 +765,28 @@ onMounted(() => {
           </div>
 
           <div v-if="detailTarget.debt" class="flex items-center justify-between gap-2">
-            <span class="font-medium text-zinc-500">Terkait Orang</span>
-            <span class="font-bold text-[#18181B]">{{ detailTarget.debt.person_name }}</span>
+            <span class="font-normal text-gray-600 dark:text-gray-400">Terkait Orang</span>
+            <span class="font-medium text-black dark:text-white">{{ detailTarget.debt.person_name }}</span>
           </div>
 
           <div v-if="detailTarget.place" class="flex items-center justify-between gap-2">
-            <span class="font-medium text-zinc-500">Tempat</span>
-            <span class="inline-flex items-center gap-1 rounded-full border-2 border-[#18181B] bg-[#FFF07C] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B]">
+            <span class="font-normal text-gray-600 dark:text-gray-400">Tempat</span>
+            <span class="pill-brutal bg-yellow-300 px-2.5 py-0.5 font-medium text-black">
               <MapPin class="h-3 w-3 shrink-0" :stroke-width="2.5" />
               <span>{{ detailTarget.place }}</span>
             </span>
           </div>
 
           <div class="flex items-start justify-between gap-4">
-            <span class="shrink-0 font-medium text-zinc-500">Catatan</span>
-            <span class="text-right font-semibold text-[#18181B]">{{ detailTarget.note || '—' }}</span>
+            <span class="shrink-0 font-normal text-gray-600 dark:text-gray-400">Catatan</span>
+            <span class="text-right font-normal text-black dark:text-white">{{ detailTarget.note || '—' }}</span>
           </div>
         </div>
 
         <!-- Delete Action -->
         <button
           type="button"
-          class="nb-btn w-full bg-[#FF7A59] py-3 text-xs font-bold text-[#18181B]"
+          class="btn-brutal w-full border-black bg-rose-400 hover:bg-rose-500 py-3 text-black"
           @click="promptDeleteFromDetail"
         >
           <Trash2 class="h-4 w-4" :stroke-width="2.5" />

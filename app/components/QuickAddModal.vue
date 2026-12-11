@@ -6,7 +6,14 @@ type QuickAddType = 'expense' | 'income' | 'transfer'
 
 const supabase = useSupabaseClient<Database>()
 const toast = useToast()
-const { formatCurrency, formatNumberInput, parseNumberInput, toLocalDateTimeInput, getAccountTypeLabel } = useFormatters()
+const {
+  formatCurrency,
+  formatNumberInput,
+  parseNumberInput,
+  toLocalDateTimeInput,
+  getAccountTypeLabel,
+  getFriendlyErrorMessage,
+} = useFormatters()
 const { isQuickAddOpen, quickAddPreset, closeQuickAdd, notifyDataChanged } = useFinanceState()
 
 const amountInputRef = ref<HTMLInputElement | null>(null)
@@ -119,8 +126,8 @@ async function fetchOptions() {
 
     ensureValidTargetAccount()
   }
-  catch {
-    formError.value = 'Gagal memuat daftar akun dan kategori.'
+  catch (err) {
+    formError.value = getFriendlyErrorMessage(err, 'Gagal memuat daftar akun dan kategori.')
   }
   finally {
     isFetchingOptions.value = false
@@ -205,14 +212,14 @@ async function handleSubmit() {
       })
 
       if (error) {
-        formError.value = error.message || 'Gagal mencatat transfer.'
+        formError.value = getFriendlyErrorMessage(error, 'Gagal mencatat transfer.')
         return
       }
 
       toast.success(
         numericFee.value > 0
-          ? `Transfer ${formatCurrency(numericAmount.value)} + admin ${formatCurrency(numericFee.value)} dicatat!`
-          : `Transfer ${formatCurrency(numericAmount.value)} berhasil dicatat!`,
+          ? `Transfer ${formatCurrency(numericAmount.value)} + biaya admin ${formatCurrency(numericFee.value)} dicatat.`
+          : `Transfer ${formatCurrency(numericAmount.value)} berhasil dicatat.`,
       )
     }
     else {
@@ -227,22 +234,22 @@ async function handleSubmit() {
       })
 
       if (error) {
-        formError.value = error.message || 'Gagal menyimpan transaksi.'
+        formError.value = getFriendlyErrorMessage(error, 'Gagal menyimpan transaksi.')
         return
       }
 
       toast.success(
         txType.value === 'expense'
-          ? `Pengeluaran ${formatCurrency(numericAmount.value)} dicatat!`
-          : `Pemasukan ${formatCurrency(numericAmount.value)} dicatat!`,
+          ? `Pengeluaran ${formatCurrency(numericAmount.value)} berhasil dicatat.`
+          : `Pemasukan ${formatCurrency(numericAmount.value)} berhasil dicatat.`,
       )
     }
 
     notifyDataChanged()
     closeQuickAdd()
   }
-  catch {
-    formError.value = 'Terjadi kesalahan saat menyimpan transaksi.'
+  catch (err) {
+    formError.value = getFriendlyErrorMessage(err, 'Terjadi kesalahan saat menyimpan transaksi.')
   }
   finally {
     isSubmitting.value = false
@@ -274,18 +281,18 @@ function goToSettings() {
       <div
         v-if="formError"
         role="alert"
-        class="rounded-2xl border-2 border-[#18181B] bg-[#FF7A59] px-3 py-2 text-xs font-bold text-[#18181B]"
+        class="rounded-xl border-3 border-black bg-rose-300 px-3.5 py-2.5 font-body text-xs font-medium text-black shadow-[3px_3px_0_0_#000]"
       >
         {{ formError }}
       </div>
 
       <!-- 1. Nominal -->
       <div>
-        <label for="quick-add-amount" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+        <label for="quick-add-amount" class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
           {{ txType === 'transfer' ? 'Nominal Transfer' : 'Nominal' }}
         </label>
-        <div class="flex items-center rounded-2xl border-2 border-[#18181B] bg-white px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-[#A88BF5]">
-          <span class="mr-2 font-display text-lg font-bold text-zinc-400">Rp</span>
+        <div class="input-brutal-group h-14">
+          <span class="mr-2 font-body text-base font-semibold text-gray-500">Rp</span>
           <input
             id="quick-add-amount"
             ref="amountInputRef"
@@ -295,21 +302,21 @@ function goToSettings() {
             autocomplete="off"
             placeholder="0"
             :disabled="isSubmitting"
-            class="w-full bg-transparent font-display text-2xl font-extrabold tracking-tight text-[#18181B] tabular-nums placeholder:text-zinc-300 focus:outline-none"
+            class="h-full w-full bg-transparent font-body text-2xl font-semibold tracking-tight tabular-nums placeholder:text-gray-400 focus:outline-none"
             @input="handleAmountInput"
           >
         </div>
       </div>
 
       <!-- 2. Tipe -->
-      <div class="grid grid-cols-3 gap-1.5">
+      <div class="grid grid-cols-3 gap-2">
         <button
           type="button"
-          class="nb-pill py-2 text-xs"
+          class="btn-brutal-sm py-2"
           :class="
             txType === 'expense'
-              ? 'bg-[#FF7A59] font-bold text-[#18181B] shadow-[2px_2px_0px_#18181B]'
-              : 'bg-white text-[#18181B] hover:bg-zinc-50'
+              ? 'border-black bg-rose-400 text-black'
+              : 'bg-white dark:bg-gray-800 text-black dark:text-white'
           "
           @click="txType = 'expense'"
         >
@@ -318,11 +325,11 @@ function goToSettings() {
         </button>
         <button
           type="button"
-          class="nb-pill py-2 text-xs"
+          class="btn-brutal-sm py-2"
           :class="
             txType === 'income'
-              ? 'bg-[#A6F48C] font-bold text-[#18181B] shadow-[2px_2px_0px_#18181B]'
-              : 'bg-white text-[#18181B] hover:bg-zinc-50'
+              ? 'border-black bg-emerald-400 text-black'
+              : 'bg-white dark:bg-gray-800 text-black dark:text-white'
           "
           @click="txType = 'income'"
         >
@@ -331,11 +338,11 @@ function goToSettings() {
         </button>
         <button
           type="button"
-          class="nb-pill py-2 text-xs"
+          class="btn-brutal-sm py-2"
           :class="
             txType === 'transfer'
-              ? 'bg-[#83CEE8] font-bold text-[#18181B] shadow-[2px_2px_0px_#18181B]'
-              : 'bg-white text-[#18181B] hover:bg-zinc-50'
+              ? 'border-black bg-blue-400 text-black'
+              : 'bg-white dark:bg-gray-800 text-black dark:text-white'
           "
           @click="txType = 'transfer'"
         >
@@ -346,47 +353,47 @@ function goToSettings() {
 
       <!-- 3. Akun -->
       <div>
-        <span class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+        <span class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
           {{ txType === 'transfer' ? 'Dari Akun' : 'Akun' }}
         </span>
 
-        <div v-if="isFetchingOptions" class="grid grid-cols-2 gap-1.5">
-          <div class="h-12 animate-pulse rounded-2xl border-2 border-[#18181B]/20 bg-white" />
-          <div class="h-12 animate-pulse rounded-2xl border-2 border-[#18181B]/20 bg-white" />
+        <div v-if="isFetchingOptions" class="grid grid-cols-2 gap-2">
+          <div class="h-14 animate-pulse rounded-xl border-3 border-black/20 bg-white dark:bg-gray-800" />
+          <div class="h-14 animate-pulse rounded-xl border-3 border-black/20 bg-white dark:bg-gray-800" />
         </div>
 
         <div
           v-else-if="accounts.length === 0"
-          class="nb-card bg-white p-3.5 text-center"
+          class="rounded-xl border-3 border-black dark:border-white bg-white dark:bg-gray-800 p-3.5 text-center shadow-[3px_3px_0_0_#000]"
         >
-          <Wallet class="mx-auto h-5 w-5 text-zinc-400" />
-          <p class="mt-1 text-xs font-bold text-[#18181B]">
+          <Wallet class="mx-auto h-5 w-5 text-gray-500" />
+          <p class="mt-1 font-body text-xs font-medium text-black dark:text-white">
             Belum ada akun aktif.
           </p>
           <button
             type="button"
-            class="mt-1 text-xs font-bold text-[#18181B] underline"
+            class="mt-1 font-body text-xs font-semibold text-black dark:text-white underline"
             @click="goToAccounts"
           >
             Buka Halaman Akun
           </button>
         </div>
 
-        <div v-else class="grid grid-cols-2 gap-1.5">
+        <div v-else class="grid grid-cols-2 gap-2">
           <button
             v-for="account in accounts"
             :key="account.id"
             type="button"
-            class="flex flex-col items-start rounded-2xl border-2 border-[#18181B] px-3 py-2 text-left transition"
+            class="flex flex-col items-start rounded-xl border-3 px-3 py-2 text-left transition-all duration-100"
             :class="
               selectedAccountId === account.id
-                ? 'bg-[#FFCB77] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
-                : 'bg-white text-[#18181B] hover:bg-zinc-50'
+                ? 'border-black bg-orange-300 text-black shadow-[3px_3px_0_0_#000]'
+                : 'border-black dark:border-white bg-white dark:bg-gray-800 text-black dark:text-white hover:bg-yellow-100 dark:hover:bg-gray-700'
             "
             @click="selectedAccountId = account.id"
           >
-            <span class="w-full truncate text-xs font-bold">{{ account.name }}</span>
-            <span class="text-[10px] font-medium text-[#18181B]/75 tabular-nums">
+            <span class="w-full truncate font-body text-xs font-semibold">{{ account.name }}</span>
+            <span class="font-body text-[11px] font-normal opacity-80 tabular-nums">
               {{ getAccountTypeLabel(account.type) }} · {{ formatCurrency(account.current_balance) }}
             </span>
           </button>
@@ -396,32 +403,32 @@ function goToSettings() {
       <!-- 4A. Transfer Target + Fee -->
       <template v-if="txType === 'transfer'">
         <div>
-          <span class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+          <span class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
             Ke Akun
           </span>
 
           <div
             v-if="!isFetchingOptions && targetAccounts.length === 0"
-            class="rounded-2xl border-2 border-[#18181B] bg-[#FFCB77] p-2.5 text-xs font-bold text-[#18181B]"
+            class="rounded-xl border-3 border-black bg-yellow-300 p-3 font-body text-xs font-medium text-black shadow-[3px_3px_0_0_#000]"
           >
-            Perlu minimal 2 akun aktif untuk transfer.
+            Perlu minimal 2 akun aktif untuk melakukan transfer.
           </div>
 
-          <div v-else class="grid grid-cols-2 gap-1.5">
+          <div v-else class="grid grid-cols-2 gap-2">
             <button
               v-for="account in targetAccounts"
               :key="account.id"
               type="button"
-              class="flex flex-col items-start rounded-2xl border-2 border-[#18181B] px-3 py-2 text-left transition"
+              class="flex flex-col items-start rounded-xl border-3 px-3 py-2 text-left transition-all duration-100"
               :class="
                 selectedTargetAccountId === account.id
-                  ? 'bg-[#83CEE8] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
-                  : 'bg-white text-[#18181B] hover:bg-zinc-50'
+                  ? 'border-black bg-blue-300 text-black shadow-[3px_3px_0_0_#000]'
+                  : 'border-black dark:border-white bg-white dark:bg-gray-800 text-black dark:text-white hover:bg-yellow-100 dark:hover:bg-gray-700'
               "
               @click="selectedTargetAccountId = account.id"
             >
-              <span class="w-full truncate text-xs font-bold">{{ account.name }}</span>
-              <span class="text-[10px] font-medium text-[#18181B]/75 tabular-nums">
+              <span class="w-full truncate font-body text-xs font-semibold">{{ account.name }}</span>
+              <span class="font-body text-[11px] font-normal opacity-80 tabular-nums">
                 {{ getAccountTypeLabel(account.type) }} · {{ formatCurrency(account.current_balance) }}
               </span>
             </button>
@@ -429,11 +436,11 @@ function goToSettings() {
         </div>
 
         <div>
-          <label for="quick-add-fee" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+          <label for="quick-add-fee" class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
             Biaya Admin (Opsional)
           </label>
-          <div class="flex items-center rounded-2xl border-2 border-[#18181B] bg-white px-3 py-2 focus-within:ring-2 focus-within:ring-[#83CEE8]">
-            <span class="mr-2 text-xs font-bold text-zinc-400">Rp</span>
+          <div class="input-brutal-group">
+            <span class="mr-2 font-body text-sm font-semibold text-gray-500">Rp</span>
             <input
               id="quick-add-fee"
               :value="feeDisplay"
@@ -442,16 +449,16 @@ function goToSettings() {
               autocomplete="off"
               placeholder="0 (contoh: 2.500)"
               :disabled="isSubmitting"
-              class="w-full bg-transparent text-sm font-bold text-[#18181B] tabular-nums placeholder:font-normal placeholder:text-zinc-400 focus:outline-none"
+              class="h-full w-full bg-transparent font-body text-sm font-semibold leading-normal tabular-nums placeholder:font-normal placeholder:text-gray-400 focus:outline-none"
               @input="handleFeeInput"
             >
           </div>
 
           <div
             v-if="numericFee > 0 && numericAmount > 0 && sourceAccount"
-            class="mt-2 flex items-start gap-2 rounded-2xl border-2 border-[#18181B] bg-[#FFF07C] px-3 py-2 text-[11px] font-bold text-[#18181B] tabular-nums"
+            class="mt-2 flex items-start gap-2 rounded-xl border-3 border-black bg-yellow-300 px-3 py-2 font-body text-xs font-medium text-black shadow-[3px_3px_0_0_#000] tabular-nums"
           >
-            <Info class="mt-0.5 h-3.5 w-3.5 shrink-0" :stroke-width="2.5" />
+            <Info class="mt-0.5 h-4 w-4 shrink-0" :stroke-width="2.25" />
             <span>
               Total terpotong dari {{ sourceAccount.name }}: {{ formatCurrency(totalTransferDeduction) }}
               (termasuk biaya admin {{ formatCurrency(numericFee) }})
@@ -463,12 +470,12 @@ function goToSettings() {
       <!-- 4B. Kategori -->
       <div v-else>
         <div class="mb-1 flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+          <span class="font-body text-xs font-normal text-black dark:text-white">
             Kategori
           </span>
           <button
             type="button"
-            class="text-[11px] font-bold text-[#18181B] underline"
+            class="font-body text-xs font-semibold text-black dark:text-white underline"
             @click="goToSettings"
           >
             Atur kategori
@@ -476,22 +483,22 @@ function goToSettings() {
         </div>
 
         <div v-if="isFetchingOptions" class="flex flex-wrap gap-1.5">
-          <div class="h-7 w-20 animate-pulse rounded-full border-2 border-[#18181B]/20 bg-white" />
-          <div class="h-7 w-24 animate-pulse rounded-full border-2 border-[#18181B]/20 bg-white" />
+          <div class="h-7 w-20 animate-pulse rounded-full border-2 border-black/20 bg-white dark:bg-gray-800" />
+          <div class="h-7 w-24 animate-pulse rounded-full border-2 border-black/20 bg-white dark:bg-gray-800" />
         </div>
 
-        <div v-else-if="filteredCategories.length === 0" class="rounded-2xl border-2 border-[#18181B] bg-white px-3 py-2 text-xs text-zinc-600">
+        <div v-else-if="filteredCategories.length === 0" class="rounded-xl border-2 border-black dark:border-white bg-white dark:bg-gray-800 px-3 py-2 font-body text-xs font-normal text-gray-600 dark:text-gray-400">
           Belum ada kategori {{ txType === 'expense' ? 'pengeluaran' : 'pemasukan' }}. Tetap bisa simpan tanpa kategori.
         </div>
 
         <div v-else class="flex flex-wrap gap-1.5">
           <button
             type="button"
-            class="nb-pill px-2.5 py-1 text-[11px]"
+            class="pill-brutal px-3 py-1"
             :class="
               selectedCategoryId === null
-                ? 'bg-[#FFF07C] font-bold text-[#18181B]'
-                : 'bg-white text-[#18181B] hover:bg-zinc-50'
+                ? 'bg-yellow-300 font-medium text-black shadow-[2px_2px_0_0_#000]'
+                : 'bg-white dark:bg-gray-800 text-black dark:text-white dark:border-white hover:bg-yellow-100'
             "
             @click="selectedCategoryId = null"
           >
@@ -501,16 +508,16 @@ function goToSettings() {
             v-for="cat in filteredCategories"
             :key="cat.id"
             type="button"
-            class="nb-pill px-2.5 py-1 text-[11px]"
+            class="pill-brutal px-3 py-1"
             :class="
               selectedCategoryId === cat.id
-                ? 'bg-[#FFF07C] font-bold text-[#18181B]'
-                : 'bg-white text-[#18181B] hover:bg-zinc-50'
+                ? 'bg-yellow-300 font-medium text-black shadow-[2px_2px_0_0_#000]'
+                : 'bg-white dark:bg-gray-800 text-black dark:text-white dark:border-white hover:bg-yellow-100'
             "
             @click="selectedCategoryId = cat.id"
           >
             <span
-              class="h-2.5 w-2.5 rounded-full border border-[#18181B]"
+              class="h-2.5 w-2.5 rounded-full border border-black"
               :style="{ backgroundColor: cat.color || '#64748b' }"
             />
             <span>{{ cat.name }}</span>
@@ -520,11 +527,11 @@ function goToSettings() {
 
       <!-- 5. Tempat (Pengeluaran only) -->
       <div v-if="txType === 'expense'">
-        <label for="quick-add-place" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+        <label for="quick-add-place" class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
           Tempat (Opsional)
         </label>
         <div class="relative">
-          <MapPin class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" :stroke-width="2.25" />
+          <MapPin class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" :stroke-width="2.25" />
           <input
             id="quick-add-place"
             v-model="place"
@@ -532,7 +539,7 @@ function goToSettings() {
             maxlength="80"
             placeholder="Indomaret, Warung, Shopee..."
             :disabled="isSubmitting"
-            class="nb-input py-1.5 pl-8.5 text-xs"
+            class="input-brutal-leading"
           >
         </div>
       </div>
@@ -540,7 +547,7 @@ function goToSettings() {
       <!-- 6. Tanggal & Catatan -->
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label for="quick-add-date" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
+          <label for="quick-add-date" class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
             Tanggal
           </label>
           <input
@@ -548,13 +555,13 @@ function goToSettings() {
             v-model="transactionDate"
             type="datetime-local"
             :disabled="isSubmitting"
-            class="nb-input px-2.5 py-1.5 text-[11px]"
+            class="input-brutal px-2.5 text-xs"
           >
         </div>
 
         <div>
-          <label for="quick-add-note" class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#18181B]">
-            Catatan
+          <label for="quick-add-note" class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
+            Catatan (Opsional)
           </label>
           <input
             id="quick-add-note"
@@ -563,7 +570,7 @@ function goToSettings() {
             maxlength="120"
             :placeholder="txType === 'transfer' ? 'Top-up GoPay' : 'Kopi pagi'"
             :disabled="isSubmitting"
-            class="nb-input px-2.5 py-1.5 text-xs"
+            class="input-brutal"
           >
         </div>
       </div>
@@ -572,7 +579,14 @@ function goToSettings() {
       <button
         type="submit"
         :disabled="isSubmitting || accounts.length === 0 || (txType === 'transfer' && targetAccounts.length === 0)"
-        class="nb-btn-primary w-full py-3 text-sm"
+        class="btn-brutal w-full border-black py-3 text-black"
+        :class="
+          txType === 'income'
+            ? 'bg-emerald-400 hover:bg-emerald-500'
+            : txType === 'transfer'
+              ? 'bg-blue-400 hover:bg-blue-500'
+              : 'bg-rose-400 hover:bg-rose-500'
+        "
       >
         <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
         <span>

@@ -4,7 +4,9 @@ import type { Database } from '~/types/database.types'
 
 const supabase = useSupabaseClient<Database>()
 const user = useSupabaseUser()
+const toast = useToast()
 const { isLocked, verifyPin, clearLocalPinCache } = usePinLock()
+const { displayName, avatarInitial, clearProfileCache } = useProfile()
 
 const digits = ref('')
 const isVerifying = ref(false)
@@ -36,10 +38,15 @@ async function appendDigit(d: string) {
     if (ok) {
       digits.value = ''
       errorText.value = null
+      toast.success(
+        displayName.value
+          ? `Selamat datang kembali, ${displayName.value}!`
+          : 'Selamat datang kembali!',
+      )
     }
     else {
       isWrong.value = true
-      errorText.value = 'PIN salah. Coba masukkan lagi ya.'
+      errorText.value = 'PIN salah. Silakan coba lagi.'
       setTimeout(() => {
         digits.value = ''
         isWrong.value = false
@@ -59,6 +66,7 @@ async function confirmSignOutForForgotPin() {
   isSigningOut.value = true
   try {
     clearLocalPinCache()
+    clearProfileCache()
     await supabase.auth.signOut()
     showForgotModal.value = false
     await navigateTo('/login', { replace: true })
@@ -93,22 +101,22 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       v-if="isLocked"
-      class="fixed inset-0 z-[100] flex flex-col items-center justify-between bg-[#FAF8F5] px-5 py-8 text-[#18181B]"
+      class="fixed inset-0 z-[100] flex flex-col items-center justify-between bg-[#FDFBF7] dark:bg-gray-950 px-5 py-8 font-body text-black dark:text-white"
     >
       <!-- Top Brand & Status -->
       <div class="flex flex-col items-center text-center">
-        <div class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#A88BF5] font-display text-xl font-extrabold text-[#18181B] shadow-[3px_3px_0px_#18181B]">
-          F
+        <div class="flex h-16 w-16 items-center justify-center rounded-2xl border-4 border-black bg-purple-300 font-heading font-black text-2xl text-black shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff]">
+          {{ avatarInitial }}
         </div>
-        <span class="nb-pill mt-3 bg-[#FFF07C] px-3 py-1 text-[11px] font-bold text-[#18181B]">
+        <span class="pill-brutal mt-3 bg-yellow-300 px-3 py-1 text-black shadow-[2px_2px_0_0_#000]">
           <Lock class="h-3 w-3" :stroke-width="2.5" />
           Terkunci
         </span>
-        <h1 class="mt-2.5 font-display text-xl font-extrabold text-[#18181B]">
-          Masukkan PIN Fintracko
+        <h1 class="mt-3 font-heading text-2xl font-black uppercase tracking-tighter text-black dark:text-white">
+          {{ displayName ? `Halo, ${displayName}` : 'Masukkan PIN' }}
         </h1>
-        <p class="mt-0.5 text-xs text-zinc-600">
-          {{ user?.email ?? 'Masukkan 6 angka PIN kamu' }}
+        <p class="mt-1 font-body text-xs font-normal text-gray-600 dark:text-gray-400">
+          {{ displayName ? 'Masukkan 6 angka PIN kamu' : (user?.email ?? 'Masukkan 6 angka PIN kamu') }}
         </p>
 
         <!-- 6 Dot Indicators -->
@@ -119,22 +127,22 @@ onBeforeUnmount(() => {
           <span
             v-for="idx in 6"
             :key="idx"
-            class="h-4 w-4 rounded-full border-2 border-[#18181B] transition-all duration-150"
+            class="h-4 w-4 rounded-full border-3 border-black dark:border-white transition-all duration-100"
             :class="
               isWrong
-                ? 'bg-[#FF7A59] scale-110'
+                ? 'bg-rose-400 scale-110'
                 : digits.length >= idx
-                  ? 'bg-[#A6F48C] scale-110'
-                  : 'bg-white'
+                  ? 'bg-emerald-400 scale-110'
+                  : 'bg-white dark:bg-gray-800'
             "
           />
         </div>
 
         <!-- Error Feedback -->
-        <div class="mt-3 min-h-[28px]">
+        <div class="mt-3 min-h-[30px]">
           <span
             v-if="errorText"
-            class="nb-pill bg-[#FF7A59] px-3 py-1 text-xs font-bold text-[#18181B]"
+            class="pill-brutal bg-rose-300 px-3 py-1 font-medium text-black shadow-[2px_2px_0_0_#000]"
           >
             {{ errorText }}
           </span>
@@ -153,7 +161,7 @@ onBeforeUnmount(() => {
             :key="num"
             type="button"
             :disabled="isVerifying"
-            class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#18181B] bg-white font-display text-2xl font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] transition hover:bg-[#FFF07C] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            class="flex h-16 w-16 items-center justify-center rounded-2xl border-3 border-black dark:border-white bg-white dark:bg-gray-800 font-body text-2xl font-semibold text-black dark:text-white shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff] transition-all duration-100 hover:bg-yellow-300 hover:text-black active:translate-x-1 active:translate-y-1 active:shadow-none"
             @click="appendDigit(num)"
           >
             {{ num }}
@@ -165,7 +173,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             :disabled="isVerifying"
-            class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#18181B] bg-white font-display text-2xl font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] transition hover:bg-[#FFF07C] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            class="flex h-16 w-16 items-center justify-center rounded-2xl border-3 border-black dark:border-white bg-white dark:bg-gray-800 font-body text-2xl font-semibold text-black dark:text-white shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff] transition-all duration-100 hover:bg-yellow-300 hover:text-black active:translate-x-1 active:translate-y-1 active:shadow-none"
             @click="appendDigit('0')"
           >
             0
@@ -174,7 +182,7 @@ onBeforeUnmount(() => {
             type="button"
             aria-label="Hapus angka"
             :disabled="isVerifying || digits.length === 0"
-            class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#FFCB77] text-[#18181B] shadow-[2px_2px_0px_#18181B] transition hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-40"
+            class="flex h-16 w-16 items-center justify-center rounded-2xl border-3 border-black bg-orange-300 hover:bg-orange-400 text-black shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff] transition-all duration-100 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-40"
             @click="removeDigit"
           >
             <Delete class="h-6 w-6" :stroke-width="2.25" />
@@ -185,7 +193,7 @@ onBeforeUnmount(() => {
       <!-- Forgot PIN Fallback -->
       <button
         type="button"
-        class="text-xs font-bold text-zinc-600 underline decoration-2 underline-offset-4 hover:text-[#18181B]"
+        class="font-body text-xs font-medium text-gray-600 dark:text-gray-400 underline decoration-2 underline-offset-4 hover:text-black dark:hover:text-white"
         @click="showForgotModal = true"
       >
         Lupa PIN? Masuk ulang dengan Email
@@ -195,7 +203,7 @@ onBeforeUnmount(() => {
       <ConfirmModal
         :open="showForgotModal"
         title="Masuk Ulang dengan Email?"
-        description="Kamu akan keluar dari sesi sekarang agar bisa masuk lagi dengan Email & Kata Sandi, lalu mengatur ulang PIN di Pengaturan."
+        description="Kamu akan keluar dari sesi sekarang agar bisa masuk lagi dengan Email dan Kata Sandi, lalu mengatur ulang PIN di Pengaturan."
         confirm-text="Ya, Keluar"
         variant="warning"
         :loading="isSigningOut"

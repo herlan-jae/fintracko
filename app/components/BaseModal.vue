@@ -34,14 +34,14 @@ const emit = defineEmits<{
 
 const accentBgClass = computed(() => {
   const map: Record<ModalAccent, string> = {
-    lavender: 'bg-[#A88BF5]',
-    mint: 'bg-[#A6F48C]',
-    coral: 'bg-[#FF7A59]',
-    peach: 'bg-[#FFCB77]',
-    pink: 'bg-[#FFB0F2]',
-    sky: 'bg-[#83CEE8]',
-    lemon: 'bg-[#FFF07C]',
-    white: 'bg-white',
+    lavender: 'bg-purple-300 text-black',
+    mint: 'bg-emerald-300 text-black',
+    coral: 'bg-rose-300 text-black',
+    peach: 'bg-orange-300 text-black',
+    pink: 'bg-rose-300 text-black',
+    sky: 'bg-blue-300 text-black',
+    lemon: 'bg-yellow-300 text-black',
+    white: 'bg-white dark:bg-gray-800 text-black dark:text-white',
   }
   return map[props.accent]
 })
@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <Transition
-      enter-active-class="transition duration-150 ease-out"
+      enter-active-class="transition duration-100 ease-out"
       enter-from-class="opacity-0"
       enter-to-class="opacity-100"
       leave-active-class="transition duration-100 ease-in"
@@ -79,33 +79,33 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-end justify-center bg-[#18181B]/60 backdrop-blur-[2px] sm:items-center sm:p-4"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4"
         role="dialog"
         aria-modal="true"
         @click.self="handleClose"
       >
         <div
-          class="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-2 border-[#18181B] bg-[#FAF8F5] shadow-[4px_4px_0px_#18181B] sm:rounded-3xl"
+          class="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border-4 border-black dark:border-white bg-[#FFFBEB] dark:bg-gray-900 font-body shadow-[10px_10px_0_0_#000] dark:shadow-[10px_10px_0_0_#fff] sm:rounded-2xl"
           :class="maxWidth === 'sm' ? 'max-w-sm' : 'max-w-md'"
         >
-          <!-- Colorful Header Strip -->
+          <!-- Deeper Pastel Header Strip -->
           <div
-            class="flex items-center justify-between gap-3 border-b-2 border-[#18181B] px-4 py-3.5"
+            class="flex items-center justify-between gap-3 border-b-4 border-black dark:border-white px-4 py-3.5"
             :class="accentBgClass"
           >
             <div class="min-w-0">
-              <h2 class="truncate font-display text-base font-extrabold text-[#18181B]">
+              <h2 class="truncate font-body text-base font-semibold tracking-tight">
                 {{ title }}
               </h2>
-              <p v-if="subtitle" class="truncate text-xs font-medium text-[#18181B]/75">
+              <p v-if="subtitle" class="truncate font-body text-xs font-normal opacity-80">
                 {{ subtitle }}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Tutup modal"
+              aria-label="Tutup jendela"
               :disabled="loading"
-              class="nb-icon-btn h-8 w-8 shrink-0 bg-white text-[#18181B]"
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white text-black shadow-[2px_2px_0_0_#000] transition-all duration-100 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
               @click="handleClose"
             >
               <X class="h-4 w-4" :stroke-width="2.5" />
@@ -113,14 +113,14 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Scrollable Body -->
-          <div class="flex-1 overflow-y-auto px-4 py-3.5">
+          <div class="flex-1 overflow-y-auto px-4 py-4">
             <slot />
           </div>
 
           <!-- Optional Footer -->
           <div
             v-if="$slots.footer"
-            class="border-t-2 border-[#18181B] bg-white px-4 py-3"
+            class="border-t-4 border-black dark:border-white bg-white dark:bg-gray-800 px-4 py-3"
           >
             <slot name="footer" />
           </div>

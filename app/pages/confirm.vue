@@ -19,9 +19,9 @@ watch(
 </script>
 
 <template>
-  <div class="nb-card bg-white p-6 text-center shadow-[4px_4px_0px_#18181B]">
-    <Loader2 class="mx-auto h-7 w-7 animate-spin text-[#18181B]" />
-    <p class="mt-3 text-sm font-semibold text-[#18181B]">
+  <div class="card-brutal p-6 text-center">
+    <Loader2 class="mx-auto h-7 w-7 animate-spin text-black dark:text-white" />
+    <p class="mt-3 font-body text-sm font-medium text-black dark:text-white">
       Menyiapkan sesi kamu...
     </p>
   </div>

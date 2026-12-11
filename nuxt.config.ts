@@ -21,7 +21,7 @@ export default defineNuxtConfig({
       },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#18181B' },
+        { name: 'theme-color', content: '#000000' },
         { name: 'description', content: 'Aplikasi pencatatan keuangan pribadi yang cepat, rapi, dan akurat.' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
@@ -42,8 +42,8 @@ export default defineNuxtConfig({
       lang: 'id',
       display: 'standalone',
       orientation: 'portrait',
-      theme_color: '#18181B',
-      background_color: '#FAF8F5',
+      theme_color: '#000000',
+      background_color: '#FDFBF7',
       start_url: '/',
       scope: '/',
       icons: [

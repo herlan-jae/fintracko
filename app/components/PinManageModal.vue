@@ -119,7 +119,7 @@ async function handleSixDigits(code: string) {
 
   if (step.value === 'confirm_new') {
     if (code !== newPin.value) {
-      triggerError('PIN konfirmasi tidak cocok. Coba ulangi lagi.')
+      triggerError('PIN konfirmasi tidak cocok. Silakan ulangi.')
       return
     }
 
@@ -139,7 +139,7 @@ async function handleSixDigits(code: string) {
       return
     }
 
-    toast.success(props.mode === 'change' ? 'PIN berhasil diubah!' : 'PIN 6 angka aktif!')
+    toast.success(props.mode === 'change' ? 'PIN berhasil diubah.' : 'PIN 6 angka sudah aktif.')
     emit('done')
     emit('close')
     return
@@ -201,29 +201,29 @@ function removeDigit() {
         <span
           v-for="idx in 6"
           :key="idx"
-          class="h-4 w-4 rounded-full border-2 border-[#18181B] transition-all duration-150"
+          class="h-4 w-4 rounded-full border-3 border-black dark:border-white transition-all duration-100"
           :class="
             isWrong
-              ? 'bg-[#FF7A59] scale-110'
+              ? 'bg-rose-400 scale-110'
               : digits.length >= idx
-                ? 'bg-[#A88BF5] scale-110'
-                : 'bg-white'
+                ? 'bg-purple-400 scale-110'
+                : 'bg-white dark:bg-gray-800'
           "
         />
       </div>
 
       <!-- Status / Error -->
-      <div class="mt-3 min-h-[26px] text-center">
+      <div class="mt-3 min-h-[28px] text-center">
         <span
           v-if="isSaving"
-          class="inline-flex items-center gap-1.5 text-xs font-bold text-[#18181B]"
+          class="inline-flex items-center gap-1.5 font-body text-xs font-medium text-black dark:text-white"
         >
           <Loader2 class="h-3.5 w-3.5 animate-spin" />
           Menyimpan...
         </span>
         <span
           v-else-if="errorMessage"
-          class="nb-pill bg-[#FF7A59] px-3 py-0.5 text-[11px] font-bold text-[#18181B]"
+          class="pill-brutal bg-rose-300 px-3 py-0.5 font-medium text-black shadow-[2px_2px_0_0_#000]"
         >
           {{ errorMessage }}
         </span>
@@ -241,7 +241,7 @@ function removeDigit() {
             :key="num"
             type="button"
             :disabled="isSaving"
-            class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#18181B] bg-white font-display text-xl font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] transition hover:bg-[#FFF07C] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            class="flex h-14 w-14 items-center justify-center rounded-xl border-3 border-black dark:border-white bg-white dark:bg-gray-800 font-body text-xl font-semibold text-black dark:text-white shadow-[3px_3px_0_0_#000] dark:shadow-[3px_3px_0_0_#fff] transition-all duration-100 hover:bg-yellow-300 hover:text-black active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
             @click="appendDigit(num)"
           >
             {{ num }}
@@ -253,7 +253,7 @@ function removeDigit() {
           <button
             type="button"
             :disabled="isSaving"
-            class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#18181B] bg-white font-display text-xl font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] transition hover:bg-[#FFF07C] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            class="flex h-14 w-14 items-center justify-center rounded-xl border-3 border-black dark:border-white bg-white dark:bg-gray-800 font-body text-xl font-semibold text-black dark:text-white shadow-[3px_3px_0_0_#000] dark:shadow-[3px_3px_0_0_#fff] transition-all duration-100 hover:bg-yellow-300 hover:text-black active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
             @click="appendDigit('0')"
           >
             0
@@ -262,7 +262,7 @@ function removeDigit() {
             type="button"
             aria-label="Hapus angka"
             :disabled="isSaving || digits.length === 0"
-            class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#FFCB77] text-[#18181B] shadow-[2px_2px_0px_#18181B] transition hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-40"
+            class="flex h-14 w-14 items-center justify-center rounded-xl border-3 border-black bg-orange-300 hover:bg-orange-400 text-black shadow-[3px_3px_0_0_#000] transition-all duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-40"
             @click="removeDigit"
           >
             <Delete class="h-5 w-5" :stroke-width="2.25" />

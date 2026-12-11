@@ -8,6 +8,9 @@ definePageMeta({
 
 const supabase = useSupabaseClient<Database>()
 const user = useSupabaseUser()
+const toast = useToast()
+const { getFriendlyErrorMessage } = useFormatters()
+const { syncFromMetadata } = useProfile()
 
 const email = ref('')
 const password = ref('')
@@ -31,23 +34,30 @@ async function handleLogin() {
 
   isLoading.value = true
   try {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: trimmedEmail,
       password: password.value,
     })
 
     if (error) {
-      errorMessage.value =
-        error.message === 'Invalid login credentials'
-          ? 'Email atau kata sandi salah. Coba cek lagi ya.'
-          : 'Gagal masuk. Periksa koneksi internet atau coba lagi sebentar.'
+      errorMessage.value = getFriendlyErrorMessage(error, 'Gagal masuk. Silakan coba lagi sebentar.')
       return
     }
 
+    syncFromMetadata(data.user?.user_metadata)
+    const metaName = typeof data.user?.user_metadata?.display_name === 'string'
+      ? data.user.user_metadata.display_name.trim()
+      : ''
+
     await navigateTo('/', { replace: true })
+    toast.success(
+      metaName
+        ? `Selamat datang kembali, ${metaName}!`
+        : 'Selamat datang kembali!',
+    )
   }
-  catch {
-    errorMessage.value = 'Terjadi kesalahan saat masuk. Coba lagi ya.'
+  catch (err) {
+    errorMessage.value = getFriendlyErrorMessage(err, 'Terjadi kesalahan saat masuk. Silakan coba lagi.')
   }
   finally {
     isLoading.value = false
@@ -56,15 +66,15 @@ async function handleLogin() {
 </script>
 
 <template>
-  <div class="nb-card bg-white p-6 shadow-[4px_4px_0px_#18181B]">
+  <div class="rounded-2xl border-4 border-black dark:border-white bg-white dark:bg-gray-800 p-6 font-body shadow-[8px_8px_0_0_#000] dark:shadow-[8px_8px_0_0_#fff]">
     <div class="mb-6 text-center">
-      <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#A88BF5] font-display text-xl font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B]">
+      <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-black bg-orange-300 font-heading font-black text-2xl text-black shadow-[4px_4px_0_0_#000]">
         F
       </div>
-      <h1 class="font-display text-2xl font-bold tracking-tight text-[#18181B]">
-        Masuk ke Fintracko
+      <h1 class="font-heading text-2xl font-black uppercase tracking-tighter text-black dark:text-white">
+        FINTRACKO
       </h1>
-      <p class="mt-1 text-sm text-zinc-600">
+      <p class="mt-1 font-body text-sm font-normal text-gray-600 dark:text-gray-400">
         Catat uang masuk, keluar, dan tabunganmu dengan rapi.
       </p>
     </div>
@@ -72,7 +82,7 @@ async function handleLogin() {
     <div
       v-if="errorMessage"
       role="alert"
-      class="mb-4 flex items-start gap-2.5 rounded-2xl border-2 border-[#18181B] bg-[#FF7A59] p-3 text-xs font-semibold text-[#18181B]"
+      class="mb-4 flex items-start gap-2.5 rounded-xl border-3 border-black bg-rose-300 p-3 font-body text-xs font-medium text-black shadow-[3px_3px_0_0_#000]"
     >
       <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" :stroke-width="2.5" />
       <span>{{ errorMessage }}</span>
@@ -80,11 +90,11 @@ async function handleLogin() {
 
     <form class="space-y-4" @submit.prevent="handleLogin">
       <div>
-        <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[#18181B]">
+        <label for="email" class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
           Email
         </label>
         <div class="relative">
-          <Mail class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <Mail class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
           <input
             id="email"
             v-model="email"
@@ -93,17 +103,17 @@ async function handleLogin() {
             required
             placeholder="nama@email.com"
             :disabled="isLoading"
-            class="nb-input pl-10"
+            class="input-brutal-leading"
           >
         </div>
       </div>
 
       <div>
-        <label for="password" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[#18181B]">
+        <label for="password" class="mb-1 block font-body text-xs font-normal text-black dark:text-white">
           Kata Sandi
         </label>
         <div class="relative">
-          <Lock class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <Lock class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
           <input
             id="password"
             v-model="password"
@@ -112,7 +122,7 @@ async function handleLogin() {
             required
             placeholder="Masukkan kata sandi"
             :disabled="isLoading"
-            class="nb-input pl-10"
+            class="input-brutal-leading"
           >
         </div>
       </div>
@@ -120,7 +130,7 @@ async function handleLogin() {
       <button
         type="submit"
         :disabled="isLoading"
-        class="nb-btn-primary mt-2 w-full py-3.5 text-sm"
+        class="btn-brutal mt-2 w-full border-black bg-emerald-400 hover:bg-emerald-500 py-3 text-black"
       >
         <Loader2 v-if="isLoading" class="h-4 w-4 animate-spin" />
         <span>{{ isLoading ? 'Sedang masuk...' : 'Masuk' }}</span>

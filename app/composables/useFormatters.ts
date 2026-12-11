@@ -9,12 +9,14 @@ const dateFormatter = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
+  timeZone: 'Asia/Jakarta',
 })
 
 const timeFormatter = new Intl.DateTimeFormat('id-ID', {
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
+  timeZone: 'Asia/Jakarta',
 })
 
 const dayHeaderFormatter = new Intl.DateTimeFormat('id-ID', {
@@ -22,11 +24,13 @@ const dayHeaderFormatter = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
+  timeZone: 'Asia/Jakarta',
 })
 
 const monthYearFormatter = new Intl.DateTimeFormat('id-ID', {
   month: 'long',
   year: 'numeric',
+  timeZone: 'Asia/Jakarta',
 })
 
 export function useFormatters() {
@@ -56,7 +60,10 @@ export function useFormatters() {
     return Number(digits)
   }
 
-  function formatDate(iso: string): string {
+  function formatDate(iso: string | null | undefined): string {
+    if (!iso) {
+      return 'Belum pernah'
+    }
     const date = new Date(iso)
     if (Number.isNaN(date.getTime())) {
       return '-'
@@ -69,15 +76,18 @@ export function useFormatters() {
     if (Number.isNaN(date.getTime())) {
       return ''
     }
-    return timeFormatter.format(date)
+    return `${timeFormatter.format(date)} WIB`
   }
 
-  function formatDateTime(iso: string): string {
+  function formatDateTime(iso: string | null | undefined): string {
+    if (!iso) {
+      return 'Belum pernah'
+    }
     const date = new Date(iso)
     if (Number.isNaN(date.getTime())) {
       return '-'
     }
-    return `${dateFormatter.format(date)}, ${timeFormatter.format(date)}`
+    return `${dateFormatter.format(date)}, ${timeFormatter.format(date)} WIB`
   }
 
   function formatDayHeader(iso: string): string {
@@ -127,10 +137,10 @@ export function useFormatters() {
 
   function getAccountTypeBadgeClass(type: AccountType): string {
     const classes: Record<AccountType, string> = {
-      bank: 'bg-[#83CEE8] text-[#18181B] border-[#18181B]',
-      ewallet: 'bg-[#A88BF5] text-[#18181B] border-[#18181B]',
-      cash: 'bg-[#A6F48C] text-[#18181B] border-[#18181B]',
-      pos: 'bg-[#FFCB77] text-[#18181B] border-[#18181B]',
+      bank: 'bg-blue-300 text-black border-black',
+      ewallet: 'bg-purple-300 text-black border-black',
+      cash: 'bg-emerald-300 text-black border-black',
+      pos: 'bg-yellow-300 text-black border-black',
     }
     return classes[type]
   }
@@ -144,6 +154,41 @@ export function useFormatters() {
       debt_settlement: 'Bayar Hutang/Piutang',
     }
     return labels[type]
+  }
+
+  function getFriendlyErrorMessage(error: unknown, fallback = 'Terjadi gangguan, silakan coba lagi sebentar.'): string {
+    const msg = typeof error === 'string'
+      ? error
+      : (error && typeof error === 'object' && 'message' in error && typeof (error as { message: unknown }).message === 'string')
+          ? (error as { message: string }).message
+          : ''
+
+    const lower = msg.toLowerCase()
+    if (!lower) {
+      return fallback
+    }
+    if (lower.includes('invalid login credentials')) {
+      return 'Email atau kata sandi salah. Silakan cek kembali.'
+    }
+    if (lower.includes('settlement transactions')) {
+      return 'Hapus semua cicilan atau pelunasan dulu sebelum menghapus catatan awal hutang ini.'
+    }
+    if (lower.includes('exceeds remaining')) {
+      return 'Nominal pembayaran melebihi sisa hutang/piutang.'
+    }
+    if (lower.includes('already fully paid')) {
+      return 'Catatan hutang/piutang ini sudah lunas.'
+    }
+    if (lower.includes('failed to fetch') || lower.includes('network')) {
+      return 'Gagal terhubung ke server, silakan periksa koneksi internet.'
+    }
+    if (lower.includes('jwt') || lower.includes('authentication required') || lower.includes('401')) {
+      return 'Sesi kamu sudah berakhir, silakan masuk kembali.'
+    }
+    if (lower.includes('not found') || lower.includes('404')) {
+      return 'Data tidak ditemukan.'
+    }
+    return fallback
   }
 
   return {
@@ -160,5 +205,6 @@ export function useFormatters() {
     getAccountTypeLabel,
     getAccountTypeBadgeClass,
     getTransactionTypeLabel,
+    getFriendlyErrorMessage,
   }
 }

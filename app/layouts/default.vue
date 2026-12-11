@@ -4,9 +4,11 @@ import {
   HandCoins,
   LayoutDashboard,
   Lock,
+  Moon,
   Plus,
   Settings,
   ShieldCheck,
+  Sun,
   Wallet,
   X,
 } from 'lucide-vue-next'
@@ -14,6 +16,7 @@ import {
 const route = useRoute()
 const user = useSupabaseUser()
 const { openQuickAdd } = useFinanceState()
+const { isDark, initTheme, toggleTheme } = useTheme()
 const {
   isPinEnabled,
   isInitialized,
@@ -24,6 +27,7 @@ const {
   lockNow,
   dismissPinBanner,
 } = usePinLock()
+const { refreshProfile } = useProfile()
 
 const showQuickPinSetup = ref(false)
 
@@ -55,12 +59,15 @@ watch(
   () => user.value?.sub,
   () => {
     initPinState()
+    void refreshProfile()
   },
   { immediate: true },
 )
 
 onMounted(() => {
+  initTheme()
   initPinState()
+  void refreshProfile()
   document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
@@ -70,49 +77,58 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-[#FAF8F5] text-[#18181B]">
-    <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#FAF8F5]">
-      <!-- Compact Top Header -->
-      <header class="sticky top-0 z-20 flex items-center justify-between bg-[#FAF8F5]/95 px-3.5 pb-2 pt-3 backdrop-blur">
-        <NuxtLink to="/" class="flex items-center gap-2">
-          <div class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#A88BF5] font-display text-sm font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B]">
+  <div class="min-h-dvh bg-[#FDFBF7] dark:bg-gray-950 text-black dark:text-white font-body transition-colors duration-100">
+    <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col">
+      <!-- Topbar (border-b-4, deeper pastel light / gray-900 dark) -->
+      <header class="sticky top-0 z-20 flex items-center justify-between border-b-4 border-black dark:border-white bg-orange-300 dark:bg-gray-900 px-4 py-3 shadow-[0_4px_0_0_#000] dark:shadow-[0_4px_0_0_#fff]">
+        <NuxtLink to="/" class="flex items-center gap-2.5">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl border-3 border-black bg-yellow-300 font-heading font-black text-base text-black shadow-[2px_2px_0_0_#000]">
             F
           </div>
-          <span class="font-display text-base font-extrabold tracking-tight text-[#18181B]">Fintracko</span>
+          <span class="font-heading font-black text-lg uppercase tracking-tighter text-black dark:text-white">
+            FINTRACKO
+          </span>
         </NuxtLink>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-2">
           <button
             v-if="isPinEnabled"
             type="button"
             aria-label="Kunci aplikasi sekarang"
-            class="nb-icon-btn h-8 w-8 bg-[#FFF07C] text-[#18181B]"
+            class="btn-brutal-icon h-9 w-9 bg-yellow-300 text-black"
             @click="lockNow"
           >
-            <Lock class="h-3.5 w-3.5" :stroke-width="2.5" />
+            <Lock class="h-4 w-4" :stroke-width="2.5" />
           </button>
-          <span class="nb-pill bg-[#FFCB77] px-2.5 py-0.5 text-[10px] font-bold text-[#18181B]">
-            v1.0
-          </span>
+
+          <button
+            type="button"
+            :aria-label="isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+            class="btn-brutal-icon h-9 w-9 bg-white dark:bg-gray-800 text-black dark:text-white dark:border-white"
+            @click="toggleTheme"
+          >
+            <Sun v-if="isDark" class="h-4 w-4" :stroke-width="2.5" />
+            <Moon v-else class="h-4 w-4" :stroke-width="2.5" />
+          </button>
         </div>
       </header>
 
-      <!-- Dismissible Quick PIN Setup Suggestion Banner -->
+      <!-- Dismissible Quick PIN Setup Banner -->
       <div
         v-if="isInitialized && !isPinEnabled && !pinBannerDismissed && route.path !== '/settings'"
-        class="px-3.5 pt-1"
+        class="px-4 pt-3"
       >
-        <div class="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#18181B] bg-[#FFF07C] px-3 py-2">
+        <div class="flex items-center justify-between gap-2 rounded-xl border-3 border-black bg-yellow-300 px-3 py-2 text-black shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff]">
           <div class="flex min-w-0 items-center gap-2">
-            <ShieldCheck class="h-4 w-4 shrink-0 text-[#18181B]" :stroke-width="2.5" />
-            <p class="truncate text-[11px] font-bold text-[#18181B]">
-              Pasang PIN 6 angka biar buka aplikasi lebih cepat &amp; aman!
+            <ShieldCheck class="h-4 w-4 shrink-0 text-black" :stroke-width="2.25" />
+            <p class="truncate font-body text-xs font-medium text-black">
+              Pasang PIN 6 angka biar buka aplikasi lebih cepat.
             </p>
           </div>
           <div class="flex shrink-0 items-center gap-1">
             <button
               type="button"
-              class="nb-pill bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#18181B] hover:bg-[#A6F48C]"
+              class="rounded-lg border-2 border-black bg-emerald-400 hover:bg-emerald-500 px-2.5 py-0.5 font-body text-xs font-semibold text-black shadow-[2px_2px_0_0_#000] transition-all duration-100"
               @click="showQuickPinSetup = true"
             >
               Pasang
@@ -120,7 +136,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               aria-label="Tutup saran PIN"
-              class="rounded-full p-0.5 text-[#18181B]/70 hover:bg-black/10"
+              class="rounded-lg p-1 text-black/70 hover:bg-black/10"
               @click="dismissPinBanner"
             >
               <X class="h-3.5 w-3.5" />
@@ -130,7 +146,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Main Content -->
-      <main class="flex-1 px-3.5 pb-32 pt-2.5">
+      <main class="flex-1 px-4 pb-36 pt-4">
         <slot />
       </main>
     </div>
@@ -138,7 +154,7 @@ onBeforeUnmount(() => {
     <!-- Full-Screen PIN Lock Overlay -->
     <PinLockScreen />
 
-    <!-- Quick PIN Setup Modal (from banner) -->
+    <!-- Quick PIN Setup Modal -->
     <PinManageModal
       :open="showQuickPinSetup"
       mode="setup"
@@ -152,33 +168,33 @@ onBeforeUnmount(() => {
     <QuickAddModal />
 
     <!-- Persistent Floating Action Button (+) -->
-    <div class="pointer-events-none fixed inset-x-0 bottom-20 z-30 mx-auto flex max-w-md justify-end px-4 pb-1">
+    <div class="pointer-events-none fixed inset-x-0 bottom-24 z-30 mx-auto flex max-w-md justify-end px-4">
       <button
         type="button"
         aria-label="Catat transaksi baru"
-        class="pointer-events-auto flex h-13 w-13 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#A6F48C] p-3 text-[#18181B] shadow-[3px_3px_0px_#18181B] transition hover:brightness-95 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus:outline-none focus:ring-2 focus:ring-[#18181B] focus:ring-offset-2"
+        class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-black bg-emerald-400 hover:bg-emerald-500 text-black shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff] transition-all duration-100 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] active:translate-x-1 active:translate-y-1 active:shadow-none"
         @click="openQuickAdd()"
       >
-        <Plus class="h-6 w-6" :stroke-width="2.75" />
+        <Plus class="h-7 w-7" :stroke-width="2.75" />
       </button>
     </div>
 
-    <!-- Floating Pill Bottom Navigation -->
-    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md px-3.5 pb-3.5">
+    <!-- Floating Bottom Navigation Dock (zero-blur hard shadow) -->
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md px-4 pb-3.5">
       <nav
         aria-label="Navigasi utama"
-        class="pointer-events-auto flex items-center justify-between gap-1 rounded-full border-2 border-[#18181B] bg-[#18181B] p-1.5 shadow-[0_6px_20px_rgba(24,24,27,0.18)]"
+        class="pointer-events-auto flex items-center justify-between gap-1 rounded-2xl border-4 border-black dark:border-white bg-white dark:bg-gray-900 p-1.5 shadow-[6px_6px_0_0_#000] dark:shadow-[6px_6px_0_0_#fff]"
       >
         <NuxtLink
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
           :aria-label="item.label"
-          class="flex items-center justify-center rounded-full transition-all duration-200"
+          class="flex items-center justify-center rounded-xl font-body text-xs transition-all duration-100"
           :class="
             isActive(item.to)
-              ? 'gap-1.5 bg-white px-3.5 py-2 text-xs font-bold text-[#18181B]'
-              : 'h-10 w-10 bg-[#323236] text-white/80 hover:bg-[#3f3f46] hover:text-white'
+              ? 'gap-1.5 border-2 border-black bg-emerald-400 px-3 py-2 font-semibold text-black shadow-[2px_2px_0_0_#000]'
+              : 'h-10 w-10 border-2 border-transparent text-black/75 dark:text-white/75 hover:bg-yellow-200 hover:text-black dark:hover:bg-gray-800 dark:hover:text-white'
           "
         >
           <component

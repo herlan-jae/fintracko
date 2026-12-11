@@ -43,8 +43,10 @@ const {
   formatDate,
   formatMonthYear,
   getTransactionTypeLabel,
+  getFriendlyErrorMessage,
 } = useFormatters()
 const { dataVersion, openQuickAdd } = useFinanceState()
+const { displayName, avatarInitial } = useProfile()
 
 const now = new Date()
 const selectedYear = ref(now.getFullYear())
@@ -111,7 +113,7 @@ const expenseBreakdown = computed<ExpenseCategoryStat[]>(() => {
     }
     const key = tx.category_id ?? '__uncategorized__'
     const name = tx.category?.name ?? 'Tanpa Kategori'
-    const color = tx.category?.color ?? '#FFCB77'
+    const color = tx.category?.color ?? '#FDBA74'
     const existing = bucket.get(key)
     if (existing) {
       existing.amount += Number(tx.amount || 0)
@@ -140,7 +142,7 @@ const expenseBreakdown = computed<ExpenseCategoryStat[]>(() => {
   topFour.push({
     key: '__others__',
     name: 'Lainnya',
-    color: '#A88BF5',
+    color: '#D8B4FE',
     amount: othersAmount,
     percent: Math.max(1, Math.round((othersAmount / total) * 100)),
   })
@@ -189,15 +191,15 @@ function getRecentTitle(tx: RecentTx): string {
 
 function getRecentIconBg(tx: RecentTx): string {
   if (tx.type === 'income') {
-    return 'bg-[#A6F48C]'
+    return 'bg-emerald-300'
   }
   if (tx.type === 'expense') {
-    return 'bg-[#FF7A59]'
+    return 'bg-rose-300'
   }
   if (tx.type === 'transfer') {
-    return 'bg-[#83CEE8]'
+    return 'bg-blue-300'
   }
-  return tx.debt?.type === 'receivable' ? 'bg-[#A6F48C]' : 'bg-[#FFB0F2]'
+  return tx.debt?.type === 'receivable' ? 'bg-emerald-300' : 'bg-purple-300'
 }
 
 function getRecentPrefix(tx: RecentTx): string {
@@ -256,8 +258,8 @@ async function fetchOverview() {
     openDebts.value = debtsRes.data ?? []
     recentTransactions.value = (recentRes.data ?? []) as RecentTx[]
   }
-  catch {
-    toast.error('Gagal memuat ringkasan beranda.')
+  catch (err) {
+    toast.error(getFriendlyErrorMessage(err, 'Gagal memuat ringkasan beranda.'))
   }
   finally {
     isLoadingOverview.value = false
@@ -289,8 +291,8 @@ async function fetchMonthlyCashflow() {
 
     monthlyTransactions.value = (data ?? []) as MonthlyCashflowTx[]
   }
-  catch {
-    toast.error('Gagal memuat arus kas bulanan.')
+  catch (err) {
+    toast.error(getFriendlyErrorMessage(err, 'Gagal memuat arus kas bulanan.'))
   }
   finally {
     isLoadingMonthly.value = false
@@ -313,18 +315,37 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="space-y-3.5">
-    <!-- Hero Net Worth Card (Lavender) -->
-    <div class="nb-card bg-[#A88BF5] p-3.5">
+  <section class="space-y-5 font-body">
+    <!-- Page Heading & Personalized Greeting -->
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h1 class="font-heading text-2xl font-black uppercase tracking-tighter text-black dark:text-white">
+          {{ displayName ? `HALO, ${displayName}` : 'BERANDA' }}
+        </h1>
+        <p class="font-body text-xs font-normal text-gray-600 dark:text-gray-400">
+          Ringkasan kondisi keuanganmu hari ini.
+        </p>
+      </div>
+
+      <span
+        v-if="displayName"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-3 border-black bg-yellow-300 font-heading text-sm font-black text-black shadow-[3px_3px_0_0_#000] dark:shadow-[3px_3px_0_0_#fff]"
+      >
+        {{ avatarInitial }}
+      </span>
+    </div>
+
+    <!-- Hero Net Worth Banner (Deeper Pastel Purple + 8px hard shadow) -->
+    <div class="rounded-2xl border-4 border-black bg-purple-300 p-4 text-black shadow-[8px_8px_0_0_#000] dark:shadow-[8px_8px_0_0_#fff]">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-wide text-[#18181B]/75">
+          <p class="font-body text-xs font-medium text-black/80">
             Kekayaan Bersih
           </p>
           <div v-if="isLoadingOverview" class="mt-1.5 h-8 w-44 animate-pulse rounded-xl bg-black/15" />
           <p
             v-else
-            class="mt-0.5 font-display text-2xl font-extrabold tracking-tight text-[#18181B] tabular-nums"
+            class="mt-1 font-body text-3xl font-semibold tracking-tight text-black tabular-nums"
           >
             {{ formatCurrency(netWorth) }}
           </p>
@@ -333,7 +354,7 @@ onMounted(() => {
         <button
           v-if="activeAccounts.length >= 2"
           type="button"
-          class="nb-btn bg-[#83CEE8] px-2.5 py-1.5 text-[11px] text-[#18181B]"
+          class="btn-brutal-sm border-black bg-blue-400 hover:bg-blue-500 px-3 py-2 text-black"
           @click="openQuickAdd({ type: 'transfer' })"
         >
           <ArrowLeftRight class="h-3.5 w-3.5" :stroke-width="2.5" />
@@ -341,74 +362,76 @@ onMounted(() => {
         </button>
       </div>
 
-      <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <div class="mt-3 flex flex-wrap items-center gap-2">
         <NuxtLink
           to="/accounts"
-          class="nb-pill bg-[#FFF07C] px-2.5 py-1 text-[11px] font-bold text-[#18181B] hover:brightness-95"
+          class="pill-brutal bg-yellow-300 hover:bg-amber-400 px-3 py-1 font-medium text-black shadow-[2px_2px_0_0_#000]"
         >
-          <Wallet class="h-3 w-3" :stroke-width="2.5" />
+          <Wallet class="h-3.5 w-3.5" :stroke-width="2.25" />
           <span v-if="isLoadingOverview">Uang Likuid: ...</span>
           <span v-else class="tabular-nums">Uang Likuid: {{ formatCurrency(totalLiquidCash) }}</span>
         </NuxtLink>
       </div>
     </div>
 
-    <!-- Debt & Loan Position Cards (Compact 2-column grid) -->
-    <div class="grid grid-cols-2 gap-2.5">
+    <!-- Debt & Loan Stat Widgets (border-3, 4px shadow) -->
+    <div class="grid grid-cols-2 gap-3">
       <NuxtLink
         to="/debts"
-        class="nb-card block bg-[#FF7A59] p-3 shadow-[2px_2px_0px_#18181B] transition hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+        class="stat-brutal block bg-rose-300 p-3.5 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
       >
         <div class="flex items-center justify-between">
-          <p class="text-[10px] font-bold uppercase tracking-wide text-[#18181B]/80">
-            Hutang Aktif
-          </p>
-          <HandCoins class="h-3.5 w-3.5 text-[#18181B]" :stroke-width="2.5" />
+          <span class="font-body text-xs font-medium text-black">Hutang Aktif</span>
+          <HandCoins class="h-4 w-4 text-black" :stroke-width="2.25" />
         </div>
-        <div v-if="isLoadingOverview" class="mt-1.5 h-5 w-24 animate-pulse rounded-lg bg-black/15" />
-        <p v-else class="mt-1 font-display text-base font-extrabold text-[#18181B] tabular-nums">
+        <div v-if="isLoadingOverview" class="mt-2 h-6 w-24 animate-pulse rounded-lg bg-black/15" />
+        <p v-else class="mt-1.5 font-body text-lg font-semibold tracking-tight text-black tabular-nums">
           {{ formatCurrency(totalOpenPayables) }}
+        </p>
+        <p class="mt-0.5 font-body text-[11px] font-normal text-black/75">
+          Perlu dibayar
         </p>
       </NuxtLink>
 
       <NuxtLink
         to="/debts"
-        class="nb-card block bg-[#A6F48C] p-3 shadow-[2px_2px_0px_#18181B] transition hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+        class="stat-brutal block bg-emerald-300 p-3.5 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
       >
         <div class="flex items-center justify-between">
-          <p class="text-[10px] font-bold uppercase tracking-wide text-[#18181B]/80">
-            Piutang Aktif
-          </p>
-          <HandCoins class="h-3.5 w-3.5 text-[#18181B]" :stroke-width="2.5" />
+          <span class="font-body text-xs font-medium text-black">Piutang Aktif</span>
+          <HandCoins class="h-4 w-4 text-black" :stroke-width="2.25" />
         </div>
-        <div v-if="isLoadingOverview" class="mt-1.5 h-5 w-24 animate-pulse rounded-lg bg-black/15" />
-        <p v-else class="mt-1 font-display text-base font-extrabold text-[#18181B] tabular-nums">
+        <div v-if="isLoadingOverview" class="mt-2 h-6 w-24 animate-pulse rounded-lg bg-black/15" />
+        <p v-else class="mt-1.5 font-body text-lg font-semibold tracking-tight text-black tabular-nums">
           {{ formatCurrency(totalOpenReceivables) }}
+        </p>
+        <p class="mt-0.5 font-body text-[11px] font-normal text-black/75">
+          Menunggu dibayar
         </p>
       </NuxtLink>
     </div>
 
     <!-- Monthly Cash Flow & Category Breakdown -->
-    <div class="space-y-2.5">
-      <!-- Compact Month Selector Row -->
-      <div class="flex items-center justify-between rounded-full border-2 border-[#18181B] bg-[#FFCB77] px-1.5 py-1">
+    <div class="space-y-3">
+      <!-- Month Selector -->
+      <div class="flex items-center justify-between rounded-xl border-3 border-black bg-yellow-300 px-2 py-1.5 text-black shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_#fff]">
         <button
           type="button"
           aria-label="Bulan sebelumnya"
-          class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#18181B] bg-white text-[#18181B] transition hover:bg-[#FFF07C]"
+          class="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-black bg-white text-black shadow-[2px_2px_0_0_#000] transition-all duration-100 hover:-translate-y-0.5 active:translate-y-0.5"
           @click="prevMonth"
         >
-          <ChevronLeft class="h-3.5 w-3.5" :stroke-width="2.5" />
+          <ChevronLeft class="h-4 w-4" :stroke-width="2.5" />
         </button>
 
-        <div class="flex items-center gap-1.5">
-          <span class="font-display text-xs font-extrabold text-[#18181B]">
+        <div class="flex items-center gap-2">
+          <span class="font-body text-sm font-semibold tracking-tight text-black">
             {{ monthLabel }}
           </span>
           <button
             v-if="!isCurrentMonth"
             type="button"
-            class="nb-pill bg-white px-2 py-0.5 text-[10px] font-bold text-[#18181B]"
+            class="pill-brutal bg-white px-2.5 py-0.5 text-[11px] font-medium text-black"
             @click="resetToCurrentMonth"
           >
             Bulan Ini
@@ -418,104 +441,100 @@ onMounted(() => {
         <button
           type="button"
           aria-label="Bulan berikutnya"
-          class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#18181B] bg-white text-[#18181B] transition hover:bg-[#FFF07C]"
+          class="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-black bg-white text-black shadow-[2px_2px_0_0_#000] transition-all duration-100 hover:-translate-y-0.5 active:translate-y-0.5"
           @click="nextMonth"
         >
-          <ChevronRight class="h-3.5 w-3.5" :stroke-width="2.5" />
+          <ChevronRight class="h-4 w-4" :stroke-width="2.5" />
         </button>
       </div>
 
-      <!-- Income vs Expense Compact Cards -->
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="nb-card bg-[#A6F48C]/45 p-3">
+      <!-- Income vs Expense Stat Widgets -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="stat-brutal bg-emerald-300 p-3.5">
           <div class="flex items-center gap-1.5">
-            <span class="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#A6F48C]">
-              <ArrowDownLeft class="h-3 w-3 text-[#18181B]" :stroke-width="2.75" />
+            <span class="flex h-6 w-6 items-center justify-center rounded-lg border-2 border-black bg-white">
+              <ArrowDownLeft class="h-3.5 w-3.5 text-black" :stroke-width="2.5" />
             </span>
-            <p class="text-[11px] font-bold text-[#18181B]">
-              Pemasukan
-            </p>
+            <span class="font-body text-xs font-medium text-black">Pemasukan</span>
           </div>
-          <div v-if="isLoadingMonthly" class="mt-1.5 h-5 w-24 animate-pulse rounded-lg bg-black/10" />
-          <p v-else class="mt-1 font-display text-base font-extrabold text-[#18181B] tabular-nums">
+          <div v-if="isLoadingMonthly" class="mt-2 h-6 w-24 animate-pulse rounded-lg bg-black/15" />
+          <p v-else class="mt-1.5 font-body text-lg font-semibold tracking-tight text-black tabular-nums">
             {{ formatCurrency(monthlyIncome) }}
           </p>
         </div>
 
-        <div class="nb-card bg-[#FF7A59]/35 p-3">
+        <div class="stat-brutal bg-rose-300 p-3.5">
           <div class="flex items-center gap-1.5">
-            <span class="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#FF7A59]">
-              <ArrowUpRight class="h-3 w-3 text-[#18181B]" :stroke-width="2.75" />
+            <span class="flex h-6 w-6 items-center justify-center rounded-lg border-2 border-black bg-white">
+              <ArrowUpRight class="h-3.5 w-3.5 text-black" :stroke-width="2.5" />
             </span>
-            <p class="text-[11px] font-bold text-[#18181B]">
-              Pengeluaran
-            </p>
+            <span class="font-body text-xs font-medium text-black">Pengeluaran</span>
           </div>
-          <div v-if="isLoadingMonthly" class="mt-1.5 h-5 w-24 animate-pulse rounded-lg bg-black/10" />
-          <p v-else class="mt-1 font-display text-base font-extrabold text-[#18181B] tabular-nums">
+          <div v-if="isLoadingMonthly" class="mt-2 h-6 w-24 animate-pulse rounded-lg bg-black/15" />
+          <p v-else class="mt-1.5 font-body text-lg font-semibold tracking-tight text-black tabular-nums">
             {{ formatCurrency(monthlyExpense) }}
           </p>
         </div>
       </div>
 
-      <!-- Expense Category Breakdown -->
-      <div class="nb-card bg-white p-3.5">
-        <div class="mb-2.5 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span class="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#FFB0F2]">
-              <PieChart class="h-3.5 w-3.5 text-[#18181B]" :stroke-width="2.5" />
+      <!-- Expense Category Breakdown Section Card -->
+      <section class="card-brutal p-4">
+        <div class="mb-3 flex items-center justify-between gap-2 border-b-4 border-black dark:border-white pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg border-2 border-black bg-orange-300 text-black">
+              <PieChart class="h-4 w-4" :stroke-width="2.25" />
             </span>
-            <h2 class="font-display text-xs font-extrabold uppercase tracking-wide text-[#18181B]">
+            <h2 class="font-body text-base font-semibold tracking-tight text-black dark:text-white">
               Rincian Pengeluaran
             </h2>
           </div>
           <span
             v-if="!isLoadingMonthly && (monthlyIncome > 0 || monthlyExpense > 0)"
-            class="nb-pill px-2 py-0.5 text-[10px] font-bold text-[#18181B] tabular-nums"
-            :class="monthlyNet >= 0 ? 'bg-[#A6F48C]' : 'bg-[#FF7A59]'"
+            class="pill-brutal px-2.5 py-0.5 text-[11px] font-medium text-black tabular-nums"
+            :class="monthlyNet >= 0 ? 'bg-emerald-300' : 'bg-rose-300'"
           >
             {{ monthlyNet >= 0 ? '+' : '' }}{{ formatCurrency(monthlyNet) }}
           </span>
         </div>
 
-        <div v-if="isLoadingMonthly" class="space-y-2.5">
-          <div v-for="n in 3" :key="n" class="space-y-1">
+        <div v-if="isLoadingMonthly" class="space-y-3">
+          <div v-for="n in 3" :key="n" class="space-y-1.5">
             <div class="flex justify-between">
-              <div class="h-3 w-20 animate-pulse rounded bg-zinc-200" />
-              <div class="h-3 w-16 animate-pulse rounded bg-zinc-200" />
+              <div class="h-3 w-24 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+              <div class="h-3 w-20 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
             </div>
-            <div class="h-3 w-full animate-pulse rounded-full bg-zinc-100" />
+            <div class="h-3 w-full animate-pulse rounded-full bg-gray-100 dark:bg-gray-700" />
           </div>
         </div>
 
         <p
           v-else-if="expenseBreakdown.length === 0"
-          class="py-2 text-center text-xs text-zinc-500"
+          class="py-3 text-center font-body text-xs font-normal text-gray-600 dark:text-gray-400"
         >
           Belum ada pengeluaran di {{ monthLabel }}.
         </p>
 
-        <div v-else class="space-y-2">
+        <div v-else class="space-y-2.5">
           <div
             v-for="item in expenseBreakdown"
             :key="item.key"
             class="space-y-1"
           >
-            <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center justify-between gap-2 font-body text-xs">
               <div class="flex min-w-0 items-center gap-1.5">
                 <span
-                  class="h-2.5 w-2.5 shrink-0 rounded-full border border-[#18181B]"
+                  class="h-3 w-3 shrink-0 rounded-full border-2 border-black"
                   :style="{ backgroundColor: item.color }"
                 />
-                <span class="truncate font-bold text-[#18181B]">{{ item.name }}</span>
+                <span class="truncate font-medium text-black dark:text-white">{{ item.name }}</span>
               </div>
-              <span class="shrink-0 font-bold text-[#18181B] tabular-nums">
+              <span class="shrink-0 font-semibold text-black dark:text-white tabular-nums">
                 {{ formatCurrency(item.amount) }}
-                <span class="font-medium text-zinc-500">({{ item.percent }}%)</span>
+                <span class="font-normal text-gray-600 dark:text-gray-400">({{ item.percent }}%)</span>
               </span>
             </div>
 
-            <div class="h-3 w-full overflow-hidden rounded-full border-2 border-[#18181B] bg-[#FAF8F5]">
+            <div class="h-3 w-full overflow-hidden rounded-full border-2 border-black dark:border-white bg-amber-50 dark:bg-gray-900">
               <div
                 class="h-full rounded-full transition-all duration-300"
                 :style="{
@@ -526,21 +545,21 @@ onMounted(() => {
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- Recent Transactions -->
-    <div class="space-y-2">
+    <section class="space-y-2.5">
       <div class="flex items-center justify-between">
-        <h2 class="font-display text-sm font-extrabold text-[#18181B]">
+        <h2 class="font-body text-base font-semibold tracking-tight text-black dark:text-white">
           Transaksi Terbaru
         </h2>
         <NuxtLink
           to="/transactions"
-          class="nb-pill bg-[#FFF07C] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B] hover:brightness-95"
+          class="btn-brutal-sm border-black bg-yellow-300 hover:bg-amber-400 px-3 py-1 text-black"
         >
           <span>Lihat Semua</span>
-          <ArrowRight class="h-3 w-3" :stroke-width="2.5" />
+          <ArrowRight class="h-3.5 w-3.5" :stroke-width="2.5" />
         </NuxtLink>
       </div>
 
@@ -548,55 +567,55 @@ onMounted(() => {
         <div
           v-for="n in 3"
           :key="n"
-          class="nb-card flex items-center justify-between p-3"
+          class="flex items-center justify-between rounded-xl border-2 border-black/20 bg-white dark:bg-gray-800 p-3"
         >
           <div class="flex items-center gap-2.5">
-            <div class="h-8 w-8 animate-pulse rounded-full bg-zinc-200" />
+            <div class="h-9 w-9 animate-pulse rounded-xl bg-gray-200 dark:bg-gray-700" />
             <div class="space-y-1">
-              <div class="h-3 w-24 animate-pulse rounded bg-zinc-200" />
-              <div class="h-2.5 w-16 animate-pulse rounded bg-zinc-100" />
+              <div class="h-3 w-24 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+              <div class="h-2.5 w-16 animate-pulse rounded bg-gray-100 dark:bg-gray-700" />
             </div>
           </div>
-          <div class="h-3.5 w-16 animate-pulse rounded bg-zinc-200" />
+          <div class="h-3.5 w-16 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
         </div>
       </div>
 
       <div
         v-else-if="recentTransactions.length === 0"
-        class="nb-card bg-white p-4 text-center"
+        class="card-brutal p-5 text-center"
       >
-        <p class="text-xs font-semibold text-zinc-600">
-          Belum ada transaksi. Tekan tombol <strong>+</strong> untuk mulai mencatat!
+        <p class="font-body text-xs font-normal text-gray-600 dark:text-gray-400">
+          Belum ada transaksi. Tekan tombol <strong class="font-semibold text-black dark:text-white">+</strong> di kanan bawah untuk mulai mencatat.
         </p>
       </div>
 
-      <div v-else class="space-y-1.5">
+      <div v-else class="space-y-2">
         <NuxtLink
           v-for="tx in recentTransactions"
           :key="tx.id"
           to="/transactions"
-          class="flex items-center justify-between gap-2.5 rounded-2xl border-2 border-[#18181B] bg-white px-3 py-2.5 transition hover:bg-[#FFF07C]/30"
+          class="flex items-center justify-between gap-2.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-gray-900 px-3 py-2.5 shadow-[3px_3px_0_0_#000] dark:shadow-[3px_3px_0_0_#fff] transition-all duration-100 hover:-translate-y-0.5 hover:bg-yellow-50 dark:hover:bg-gray-800"
         >
           <div class="flex min-w-0 items-center gap-2.5">
             <div
-              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#18181B] text-[#18181B]"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-black text-black"
               :class="getRecentIconBg(tx)"
             >
-              <ArrowDownLeft v-if="tx.type === 'income'" class="h-3.5 w-3.5" :stroke-width="2.5" />
-              <ArrowUpRight v-else-if="tx.type === 'expense'" class="h-3.5 w-3.5" :stroke-width="2.5" />
-              <ArrowLeftRight v-else-if="tx.type === 'transfer'" class="h-3.5 w-3.5" :stroke-width="2.5" />
-              <HandCoins v-else class="h-3.5 w-3.5" :stroke-width="2.5" />
+              <ArrowDownLeft v-if="tx.type === 'income'" class="h-4 w-4" :stroke-width="2.5" />
+              <ArrowUpRight v-else-if="tx.type === 'expense'" class="h-4 w-4" :stroke-width="2.5" />
+              <ArrowLeftRight v-else-if="tx.type === 'transfer'" class="h-4 w-4" :stroke-width="2.5" />
+              <HandCoins v-else class="h-4 w-4" :stroke-width="2.5" />
             </div>
 
             <div class="min-w-0">
-              <p class="truncate text-xs font-bold text-[#18181B]">
+              <p class="truncate font-body text-sm font-medium text-black dark:text-white">
                 {{ getRecentTitle(tx) }}
               </p>
-              <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-zinc-500">
+              <div class="mt-0.5 flex flex-wrap items-center gap-1.5 font-body text-xs font-normal text-gray-600 dark:text-gray-400">
                 <span class="truncate">{{ tx.account?.name || 'Akun' }} · {{ formatDate(tx.transaction_date) }}</span>
                 <span
                   v-if="tx.place"
-                  class="inline-flex max-w-[130px] items-center gap-0.5 truncate rounded-full border border-[#18181B] bg-[#FFF07C] px-1.5 py-0.5 text-[9px] font-bold text-[#18181B]"
+                  class="pill-brutal max-w-[130px] bg-yellow-300 px-2 py-0 text-[10px] text-black"
                 >
                   <MapPin class="h-2.5 w-2.5 shrink-0" :stroke-width="2.5" />
                   <span class="truncate">{{ tx.place }}</span>
@@ -606,19 +625,19 @@ onMounted(() => {
           </div>
 
           <p
-            class="shrink-0 font-display text-xs font-extrabold tabular-nums"
+            class="shrink-0 font-body text-sm font-semibold tabular-nums"
             :class="
               getRecentPrefix(tx) === '+'
-                ? 'text-emerald-700'
+                ? 'text-emerald-700 dark:text-emerald-300'
                 : getRecentPrefix(tx) === '-'
-                  ? 'text-rose-700'
-                  : 'text-[#18181B]'
+                  ? 'text-rose-700 dark:text-rose-300'
+                  : 'text-black dark:text-white'
             "
           >
             {{ getRecentPrefix(tx) }}{{ formatCurrency(tx.amount) }}
           </p>
         </NuxtLink>
       </div>
-    </div>
+    </section>
   </section>
 </template>
